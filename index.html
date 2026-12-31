@@ -1,0 +1,1635 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>نظام جرد المخازن والفروع | تحويجة &amp; روح</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap');
+
+    :root {
+      --brand-primary: #2c1a12;
+      --brand-secondary: #4a2e20;
+      --brand-accent: #c59652;
+      --brand-accent-soft: #f5ecdc;
+      --brand-bg: #f8f5f0;
+      --brand-surface: #ffffff;
+      --brand-border: #e6ddd2;
+      --brand-text: #221712;
+      --brand-muted: #6f5f55;
+    }
+
+    body[data-brand="rouh"] {
+      --brand-primary: #1f2e24;
+      --brand-secondary: #314738;
+      --brand-accent: #c48449;
+      --brand-accent-soft: #f3eae0;
+      --brand-bg: #f5f6f3;
+      --brand-border: #dce0d8;
+      --brand-text: #1b241d;
+      --brand-muted: #5b695e;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      font-family: 'Cairo', system-ui, -apple-system, 'Segoe UI', Tahoma, Arial, sans-serif;
+      background-color: var(--brand-bg);
+      color: var(--brand-text);
+      margin: 0;
+      padding: 0;
+    }
+
+    .brand-bg { background-color: var(--brand-primary); }
+    .brand-bg-soft { background-color: var(--brand-accent-soft); }
+    .brand-accent { color: var(--brand-accent); }
+    .brand-border { border-color: var(--brand-border); }
+    .brand-text-muted { color: var(--brand-muted); }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+    input[type="number"] { -moz-appearance: textfield; }
+
+    .sig-canvas { touch-action: none; cursor: crosshair; background-color: #fffdfa; }
+
+    @keyframes slideUp {
+      from { opacity: 0; transform: translate(-50%, 16px); }
+      to { opacity: 1; transform: translate(-50%, 0); }
+    }
+    .toast-enter { animation: slideUp 0.22s ease-out forwards; }
+
+    @media print {
+      @page { size: A4 portrait; margin: 10mm 10mm 12mm 10mm; }
+      html, body {
+        background: #ffffff !important;
+        color: #111111 !important;
+        font-size: 11px !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+      .no-print { display: none !important; }
+      #app-shell { display: block !important; }
+      #report-section { display: block !important; padding: 0 !important; margin: 0 !important; max-width: 100% !important; }
+      #report-paper {
+        border: none !important;
+        box-shadow: none !important;
+        padding: 0 !important;
+        border-radius: 0 !important;
+        max-width: 100% !important;
+      }
+      .print-table thead { display: table-header-group; }
+      .print-table tr { break-inside: avoid; page-break-inside: avoid; }
+      .print-signature-block { break-inside: avoid; page-break-inside: avoid; }
+    }
+  </style>
+</head>
+<body data-brand="tahweega" class="min-h-screen">
+
+  <!-- ===================================================================== -->
+  <!-- LOGIN SCREEN (PIN + Branch Permissions)                               -->
+  <!-- ===================================================================== -->
+  <div id="login-screen" class="min-h-screen flex items-center justify-center p-4 no-print" style="background: radial-gradient(circle at top, #3b2419 0%, #1d120c 100%);">
+    <div class="w-full max-w-sm bg-white rounded-3xl shadow-2xl overflow-hidden border border-amber-200/30">
+      <div class="p-6 text-center text-white" style="background: linear-gradient(135deg, #2c1a12 0%, #44281b 100%);">
+        <div class="w-14 h-14 mx-auto rounded-2xl flex items-center justify-center text-2xl font-extrabold mb-3 shadow-md" style="background: #c59652; color: #1c120d;">ت</div>
+        <h1 class="text-lg font-extrabold">نظام جرد المخازن والفروع</h1>
+        <p class="text-xs text-amber-100/80 mt-1">تحويجة &amp; روح — الجرد الفعلي الأعمى</p>
+      </div>
+
+      <form id="login-form" class="p-5 space-y-4">
+        <div>
+          <label for="pin-input" class="block text-xs font-bold text-stone-700 mb-1.5 text-center">أدخل الرقم السري (PIN) الخاص بك</label>
+          <input
+            id="pin-input"
+            type="password"
+            inputmode="numeric"
+            maxlength="8"
+            placeholder="••••"
+            autocomplete="off"
+            class="w-full text-center tracking-[0.5em] text-2xl font-extrabold py-3 px-4 rounded-2xl border-2 border-stone-200 focus:border-amber-600 focus:outline-none bg-stone-50"
+          />
+          <p id="login-error" class="hidden text-xs font-bold text-red-600 text-center mt-2"></p>
+        </div>
+
+        <button type="submit" id="btn-login-submit" class="w-full py-3 rounded-2xl font-extrabold text-sm text-white shadow-md transition hover:opacity-95 active:scale-[0.99]" style="background-color: #2c1a12;">
+          دخول للنظام
+        </button>
+
+        <div class="pt-2 border-t border-stone-100 text-center">
+          <div class="flex items-center justify-center gap-1.5 mb-2">
+            <span id="login-cloud-dot" class="w-2 h-2 rounded-full bg-amber-500"></span>
+            <span id="login-cloud-label" class="text-[11px] font-semibold text-stone-500">وضع تجريبي محلي (بدون ربط Supabase)</span>
+          </div>
+          <button type="button" id="btn-toggle-demo-pins" class="text-[11px] font-bold text-amber-800 hover:underline">
+            عرض أرقام الدخول التجريبية
+          </button>
+          <div id="demo-pins-box" class="hidden mt-2 text-right bg-amber-50 border border-amber-200 rounded-xl p-2.5 text-[11px] space-y-1 text-stone-700">
+            <div class="flex justify-between"><span><strong>المدير العام</strong> (كل الفروع + الإدارة)</span><code class="font-mono font-bold">9999</code></div>
+            <div class="flex justify-between"><span><strong>محمد علي</strong> (تحويجة - العجوزة فقط)</span><code class="font-mono font-bold">1234</code></div>
+            <div class="flex justify-between"><span><strong>فرع القناطر</strong> (تحويجة فقط)</span><code class="font-mono font-bold">2222</code></div>
+            <div class="flex justify-between"><span><strong>المخزن الرئيسي</strong> (تحويجة فقط)</span><code class="font-mono font-bold">3333</code></div>
+            <div class="flex justify-between"><span><strong>فرع القناطر</strong> (روح فقط)</span><code class="font-mono font-bold">4444</code></div>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MAIN APP SHELL                                                        -->
+  <!-- ===================================================================== -->
+  <div id="app-shell" class="hidden min-h-screen pb-24">
+
+    <!-- Top Header -->
+    <header class="brand-bg text-white sticky top-0 z-40 shadow-md no-print">
+      <div class="max-w-4xl mx-auto px-3 sm:px-5 py-3 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0 font-extrabold text-base" style="background-color: var(--brand-accent); color: #1c120d;" id="header-badge">ت</div>
+          <div class="min-w-0">
+            <h1 class="text-sm sm:text-base font-bold leading-tight truncate">نظام جرد المخازن والفروع</h1>
+            <p class="text-[11px] opacity-85 truncate" id="header-subtitle">تحويجة • فرع العجوزة</p>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5 shrink-0">
+          <span id="header-user-pill" class="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white/10 text-[11px] font-semibold"></span>
+          <button id="btn-logout" type="button" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-white/15 hover:bg-white/25 transition">
+            خروج
+          </button>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <nav class="max-w-4xl mx-auto px-3 sm:px-5 pb-2.5 flex gap-1.5 overflow-x-auto no-scrollbar" aria-label="خطوات الجرد">
+        <button type="button" data-tab="setup" class="tab-btn flex-1 min-w-[78px] py-2 px-2 rounded-lg text-xs sm:text-sm font-bold transition bg-white text-stone-900 shadow-sm">
+          1. البيانات
+        </button>
+        <button type="button" data-tab="count" class="tab-btn flex-1 min-w-[96px] py-2 px-2 rounded-lg text-xs sm:text-sm font-bold transition bg-white/10 text-white hover:bg-white/20">
+          2. إدخال الكميات
+        </button>
+        <button type="button" data-tab="report" class="tab-btn flex-1 min-w-[92px] py-2 px-2 rounded-lg text-xs sm:text-sm font-bold transition bg-white/10 text-white hover:bg-white/20">
+          3. التقرير
+        </button>
+        <button type="button" data-tab="admin" id="tab-btn-admin" class="hidden tab-btn flex-1 min-w-[82px] py-2 px-2 rounded-lg text-xs sm:text-sm font-bold transition bg-white/10 text-white hover:bg-white/20">
+          4. الإدارة
+        </button>
+      </nav>
+    </header>
+
+    <main class="max-w-4xl mx-auto px-3 sm:px-5 pt-4">
+
+      <!-- ================================================================= -->
+      <!-- STEP 1: SETUP                                                     -->
+      <!-- ================================================================= -->
+      <section id="setup-section" class="space-y-4 no-print">
+        <!-- Permission Banner for Staff -->
+        <div id="permission-banner" class="hidden rounded-2xl border p-3 bg-emerald-50 border-emerald-200 flex items-center justify-between gap-2 text-xs text-emerald-900">
+          <div>
+            <strong>صلاحيتك مخصصة:</strong>
+            <span id="permission-banner-text"></span>
+          </div>
+          <span class="px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-bold shrink-0">مقفول</span>
+        </div>
+
+        <!-- Draft Notice -->
+        <div id="draft-banner" class="hidden rounded-2xl border p-3.5 bg-amber-50 border-amber-200 flex flex-wrap items-center justify-between gap-2">
+          <div class="text-xs sm:text-sm text-amber-900">
+            <strong class="font-bold">تم استرجاع مسودة جرد محفوظة تلقائياً</strong>
+            <span id="draft-banner-detail" class="block text-xs text-amber-800 mt-0.5"></span>
+          </div>
+          <button id="btn-reset-all" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-white border border-amber-300 text-amber-900 hover:bg-amber-100 transition">
+            بدء جرد جديد
+          </button>
+        </div>
+
+        <!-- Brand & Branch Selection -->
+        <div class="bg-white rounded-2xl border brand-border p-4 sm:p-5 shadow-sm space-y-4">
+          <div>
+            <label class="block text-xs sm:text-sm font-bold mb-2">البراند</label>
+            <div id="brand-grid" class="grid grid-cols-2 gap-2.5"></div>
+          </div>
+          <div>
+            <label class="block text-xs sm:text-sm font-bold mb-2">الفرع / المخزن</label>
+            <div id="branch-grid" class="grid grid-cols-1 sm:grid-cols-3 gap-2"></div>
+          </div>
+        </div>
+
+        <!-- Employee & Date Details -->
+        <div class="bg-white rounded-2xl border brand-border p-4 sm:p-5 shadow-sm space-y-3.5">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label for="input-employee" class="block text-xs sm:text-sm font-bold mb-1.5">اسم القائم بالجرد <span class="text-red-600">*</span></label>
+              <input id="input-employee" type="text" placeholder="مثال: محمد علي" class="w-full px-3.5 py-2.5 rounded-xl border brand-border text-sm focus:outline-none focus:ring-2 focus:ring-amber-600/30" />
+            </div>
+            <div>
+              <label for="input-reviewer" class="block text-xs sm:text-sm font-bold mb-1.5">اسم المراجع / المدير (اختياري)</label>
+              <input id="input-reviewer" type="text" placeholder="مثال: م/ إبراهيم" class="w-full px-3.5 py-2.5 rounded-xl border brand-border text-sm focus:outline-none focus:ring-2 focus:ring-amber-600/30" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <div>
+              <label for="input-date" class="block text-xs sm:text-sm font-bold mb-1.5">تاريخ الجرد</label>
+              <input id="input-date" type="date" class="w-full px-3.5 py-2.5 rounded-xl border brand-border text-sm focus:outline-none focus:ring-2 focus:ring-amber-600/30" />
+            </div>
+            <div>
+              <label for="input-time" class="block text-xs sm:text-sm font-bold mb-1.5">وقت الجرد</label>
+              <input id="input-time" type="time" class="w-full px-3.5 py-2.5 rounded-xl border brand-border text-sm focus:outline-none focus:ring-2 focus:ring-amber-600/30" />
+            </div>
+          </div>
+
+          <div>
+            <label for="input-general-notes" class="block text-xs sm:text-sm font-bold mb-1.5">ملاحظات عامة على الجرد (اختياري)</label>
+            <textarea id="input-general-notes" rows="2" placeholder="أي ملاحظات عن حالة المخزن أو أصناف قاربت على الانتهاء..." class="w-full px-3.5 py-2 rounded-xl border brand-border text-sm focus:outline-none focus:ring-2 focus:ring-amber-600/30 resize-none"></textarea>
+          </div>
+        </div>
+
+        <!-- Summary & Start -->
+        <div class="bg-white rounded-2xl border brand-border p-4 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 shadow-sm">
+          <div class="flex items-center gap-4 text-xs sm:text-sm">
+            <div>
+              <span class="block brand-text-muted text-[11px]">إجمالي الأصناف بالدليل</span>
+              <strong class="font-extrabold text-base" id="setup-total-items">279 صنف</strong>
+            </div>
+            <div class="h-8 w-px bg-stone-200"></div>
+            <div>
+              <span class="block brand-text-muted text-[11px]">تم إدخال كمياتها</span>
+              <strong class="font-extrabold text-base brand-accent" id="setup-counted-items">0 صنف</strong>
+            </div>
+          </div>
+          <button id="btn-start-counting" type="button" class="brand-bg text-white px-6 py-3 rounded-xl font-bold text-sm hover:opacity-95 active:scale-[0.99] transition shadow-sm">
+            ابدأ إدخال الكميات &larr;
+          </button>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- STEP 2: COUNTING (Blind Count)                                    -->
+      <!-- ================================================================= -->
+      <section id="count-section" class="hidden space-y-3 no-print">
+        <div class="bg-white rounded-2xl border brand-border p-3 sm:p-4 shadow-sm space-y-3">
+          <div class="flex items-center justify-between gap-2 text-xs sm:text-sm">
+            <div class="font-bold">تقدم الجرد الأعمى: <span id="progress-text" class="brand-accent">0 / 279</span></div>
+            <button id="btn-clear-counts" type="button" class="text-[11px] font-bold text-red-700 hover:underline">تصفير الكميات</button>
+          </div>
+          <div class="w-full h-2 bg-stone-100 rounded-full overflow-hidden">
+            <div id="progress-bar" class="h-full rounded-full transition-all duration-300" style="width: 0%; background-color: var(--brand-accent);"></div>
+          </div>
+
+          <div class="flex gap-2">
+            <div class="relative flex-1">
+              <input id="search-input" type="search" placeholder="ابحث باسم الصنف أو الكود..." class="w-full pr-3 pl-9 py-2.5 rounded-xl border brand-border text-sm focus:outline-none focus:ring-2 focus:ring-amber-600/30 bg-stone-50 focus:bg-white" />
+              <button id="btn-clear-search" type="button" class="hidden absolute left-2.5 top-1/2 -translate-y-1/2 text-stone-400 hover:text-stone-700 text-lg leading-none px-1">&times;</button>
+            </div>
+            <select id="group-select" class="px-2.5 py-2.5 rounded-xl border brand-border text-xs sm:text-sm font-semibold bg-stone-50 max-w-[145px] sm:max-w-[200px] focus:outline-none">
+              <option value="all">كل الأقسام</option>
+            </select>
+          </div>
+
+          <div class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+            <button type="button" data-status-filter="all" class="status-chip shrink-0 px-3 py-1.5 rounded-full text-xs font-bold border transition brand-bg text-white border-transparent">
+              الكل (<span id="chip-all-count">279</span>)
+            </button>
+            <button type="button" data-status-filter="entered" class="status-chip shrink-0 px-3 py-1.5 rounded-full text-xs font-bold border transition bg-white brand-border text-stone-700">
+              المدخلة فقط (<span id="chip-entered-count">0</span>)
+            </button>
+            <button type="button" data-status-filter="pending" class="status-chip shrink-0 px-3 py-1.5 rounded-full text-xs font-bold border transition bg-white brand-border text-stone-700">
+              المتبقية (<span id="chip-pending-count">279</span>)
+            </button>
+          </div>
+        </div>
+
+        <div id="items-container" class="space-y-2"></div>
+
+        <div id="empty-state" class="hidden bg-white rounded-2xl border brand-border p-8 text-center">
+          <p class="font-bold text-sm text-stone-700">لا توجد أصناف مطابقة للبحث أو الفلتر الحالي</p>
+          <button id="btn-reset-filters" type="button" class="mt-3 px-4 py-2 rounded-xl text-xs font-bold brand-bg-soft text-stone-900">عرض كل الأصناف</button>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- STEP 3: REPORT & PRINT                                            -->
+      <!-- ================================================================= -->
+      <section id="report-section" class="hidden space-y-4">
+        <div class="bg-white rounded-2xl border brand-border p-3.5 sm:p-4 shadow-sm space-y-3 no-print">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5 bg-stone-100 p-1 rounded-xl">
+              <button type="button" data-report-mode="entered" class="report-mode-btn px-3 py-1.5 rounded-lg text-xs font-bold transition bg-white shadow-sm text-stone-900">
+                الأصناف المدخلة فقط
+              </button>
+              <button type="button" data-report-mode="all" class="report-mode-btn px-3 py-1.5 rounded-lg text-xs font-bold transition text-stone-600">
+                كل الدليل (279)
+              </button>
+            </div>
+            <label class="flex items-center gap-2 text-xs font-semibold cursor-pointer select-none">
+              <input id="toggle-show-sig-img" type="checkbox" checked class="w-4 h-4 accent-amber-700" />
+              <span>إظهار التوقيع الإلكتروني</span>
+            </label>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <button id="btn-save-report" type="button" class="bg-amber-700 text-white py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold hover:bg-amber-800 transition">
+              اعتماد وحفظ التقرير
+            </button>
+            <button id="btn-print-report" type="button" class="brand-bg text-white py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold hover:opacity-95 transition">
+              طباعة / PDF
+            </button>
+            <button id="btn-export-csv" type="button" class="bg-emerald-700 text-white py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold hover:bg-emerald-800 transition">
+              تصدير Excel
+            </button>
+            <button id="btn-share-whatsapp" type="button" class="bg-green-600 text-white py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold hover:bg-green-700 transition">
+              ملخص واتساب
+            </button>
+          </div>
+          <p id="save-status-line" class="text-[11px] font-semibold text-stone-500 text-center"></p>
+        </div>
+
+        <!-- Signature Pad -->
+        <div class="bg-white rounded-2xl border brand-border p-4 shadow-sm no-print space-y-2.5">
+          <div class="flex items-center justify-between">
+            <div>
+              <h3 class="text-sm font-bold">التوقيع على الجرد (اختياري)</h3>
+              <p class="text-[11px] brand-text-muted">ارسم توقيعك بصباعك على الشاشة، أو اتركه فاضي للتوقيع بالقلم بعد الطباعة</p>
+            </div>
+            <button id="btn-clear-sig" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-stone-100 hover:bg-stone-200 text-stone-700 transition">مسح التوقيع</button>
+          </div>
+          <div class="border-2 border-dashed border-stone-300 rounded-xl overflow-hidden">
+            <canvas id="signature-canvas" class="sig-canvas w-full h-32 block"></canvas>
+          </div>
+        </div>
+
+        <!-- Printable A4 Report -->
+        <div id="report-paper" class="bg-white rounded-2xl border brand-border p-4 sm:p-6 shadow-sm">
+          <div class="border-b-2 pb-3 mb-3 flex items-start justify-between gap-3" style="border-color: var(--brand-primary);">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="px-2.5 py-0.5 rounded-md text-xs font-extrabold text-white" style="background-color: var(--brand-primary);" id="rpt-brand">تحويجة</span>
+                <span class="text-xs font-bold brand-text-muted" id="rpt-doc-id">#INV-0000</span>
+              </div>
+              <h2 class="text-lg sm:text-xl font-extrabold mt-1">تقرير الجرد الفعلي للمخزن / الفرع</h2>
+            </div>
+            <div class="text-left text-xs leading-relaxed">
+              <div><span class="brand-text-muted">التاريخ:</span> <strong id="rpt-date">—</strong></div>
+              <div><span class="brand-text-muted">الوقت:</span> <strong id="rpt-time">—</strong></div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-4 text-xs bg-stone-50 border border-stone-200 rounded-xl p-3">
+            <div><span class="block text-[10px] text-stone-500">الفرع / المخزن</span><strong id="rpt-branch">—</strong></div>
+            <div><span class="block text-[10px] text-stone-500">القائم بالجرد</span><strong id="rpt-employee">—</strong></div>
+            <div><span class="block text-[10px] text-stone-500">المراجع / المدير</span><strong id="rpt-reviewer">—</strong></div>
+            <div><span class="block text-[10px] text-stone-500">عدد الأصناف بالتقرير</span><strong id="rpt-item-count">0</strong></div>
+          </div>
+
+          <div id="rpt-general-notes-wrap" class="hidden mb-3 text-xs border border-amber-200 bg-amber-50/60 rounded-lg p-2.5">
+            <strong>ملاحظات عامة:</strong> <span id="rpt-general-notes"></span>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="print-table w-full text-right border-collapse text-xs">
+              <thead>
+                <tr class="text-white" style="background-color: var(--brand-primary);">
+                  <th class="py-2 px-2 border border-stone-300 w-9 text-center">م</th>
+                  <th class="py-2 px-2 border border-stone-300 w-24">الكود</th>
+                  <th class="py-2 px-2 border border-stone-300">اسم الصنف</th>
+                  <th class="py-2 px-2 border border-stone-300 w-16 text-center">الوحدة</th>
+                  <th class="py-2 px-2 border border-stone-300 w-24 text-center">الكمية الفعلية</th>
+                  <th class="py-2 px-2 border border-stone-300 w-36">ملاحظات</th>
+                </tr>
+              </thead>
+              <tbody id="rpt-tbody"></tbody>
+            </table>
+          </div>
+
+          <div id="rpt-empty-notice" class="hidden py-8 text-center text-xs text-stone-500 border border-dashed border-stone-300 rounded-xl mt-3">
+            لم يتم إدخال كميات لأي صنف بعد. ارجع لتبويب «إدخال الكميات» أو اختر «كل الدليل (279)».
+          </div>
+
+          <div class="mt-4 grid grid-cols-3 gap-2 text-center text-xs">
+            <div class="border border-stone-200 rounded-lg p-2 bg-stone-50">
+              <span class="block text-[10px] text-stone-500">إجمالي الوزن (كجم)</span>
+              <strong id="rpt-total-kg" class="font-extrabold text-sm">0</strong>
+            </div>
+            <div class="border border-stone-200 rounded-lg p-2 bg-stone-50">
+              <span class="block text-[10px] text-stone-500">إجمالي السوائل (لتر)</span>
+              <strong id="rpt-total-liter" class="font-extrabold text-sm">0</strong>
+            </div>
+            <div class="border border-stone-200 rounded-lg p-2 bg-stone-50">
+              <span class="block text-[10px] text-stone-500">إجمالي العدد (قطعة)</span>
+              <strong id="rpt-total-each" class="font-extrabold text-sm">0</strong>
+            </div>
+          </div>
+
+          <div class="print-signature-block mt-6 pt-4 border-t border-stone-300 grid grid-cols-2 gap-6 text-xs">
+            <div class="text-center">
+              <div class="font-bold mb-1">توقيع القائم بالجرد</div>
+              <div class="text-[11px] text-stone-600 mb-2" id="rpt-sig-emp-name">—</div>
+              <div class="h-20 flex items-end justify-center border-b border-stone-400 pb-1">
+                <img id="rpt-sig-img" src="" alt="توقيع القائم بالجرد" class="hidden max-h-16 object-contain" />
+              </div>
+              <div class="text-[10px] text-stone-500 mt-1">أقر بأن الكميات المدونة أعلاه مطابقة للجرد الفعلي</div>
+            </div>
+            <div class="text-center">
+              <div class="font-bold mb-1">اعتماد المراجع / مدير الفرع</div>
+              <div class="text-[11px] text-stone-600 mb-2" id="rpt-sig-rev-name">—</div>
+              <div class="h-20 border-b border-stone-400"></div>
+              <div class="text-[10px] text-stone-500 mt-1">الاسم والتوقيع</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- STEP 4: ADMIN (Users, Permissions, Reports, Supabase Settings)    -->
+      <!-- ================================================================= -->
+      <section id="admin-section" class="hidden space-y-4 no-print">
+
+        <!-- Supabase Connection Settings -->
+        <div class="bg-white rounded-2xl border brand-border p-4 sm:p-5 shadow-sm space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm sm:text-base font-extrabold">ربط قاعدة البيانات المجانية (Supabase)</h2>
+              <p class="text-[11px] brand-text-muted">بعد تشغيل كود SQL في Supabase، الصق الـ Project URL و الـ anon key هنا</p>
+            </div>
+            <span id="admin-cloud-badge" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-100 text-amber-900">وضع محلي</span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="cfg-sb-url" class="block text-xs font-bold mb-1">Project URL</label>
+              <input id="cfg-sb-url" type="url" placeholder="https://xxxx.supabase.co" dir="ltr" class="w-full px-3 py-2 rounded-xl border brand-border text-xs font-mono focus:outline-none focus:ring-2 focus:ring-amber-600/30" />
+            </div>
+            <div>
+              <label for="cfg-sb-key" class="block text-xs font-bold mb-1">Publishable / anon key</label>
+              <input id="cfg-sb-key" type="password" placeholder="sb_publishable_..." dir="ltr" class="w-full px-3 py-2 rounded-xl border brand-border text-xs font-mono focus:outline-none focus:ring-2 focus:ring-amber-600/30" />
+            </div>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button id="btn-save-sb" type="button" class="brand-bg text-white px-4 py-2 rounded-xl text-xs font-bold hover:opacity-95 transition">حفظ واختبار الاتصال</button>
+            <button id="btn-disconnect-sb" type="button" class="px-4 py-2 rounded-xl text-xs font-bold bg-stone-100 text-stone-700 hover:bg-stone-200 transition">فصل الربط</button>
+          </div>
+        </div>
+
+        <!-- Staff & Permissions Manager -->
+        <div class="bg-white rounded-2xl border brand-border p-4 sm:p-5 shadow-sm space-y-4">
+          <div>
+            <h2 class="text-sm sm:text-base font-extrabold">إدارة الموظفين وصلاحيات الفروع</h2>
+            <p class="text-[11px] brand-text-muted">حدد لكل موظف رقم سري (PIN) وفرع واحد مسموح له يعمل عليه الجرد فقط</p>
+          </div>
+
+          <form id="add-user-form" class="bg-stone-50 border brand-border rounded-xl p-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2 items-end">
+            <div>
+              <label class="block text-[11px] font-bold mb-1">اسم الموظف</label>
+              <input id="new-user-name" type="text" required placeholder="مثال: كريم حسن" class="w-full px-2.5 py-2 rounded-lg border brand-border text-xs bg-white" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold mb-1">الـ PIN (4 أرقام)</label>
+              <input id="new-user-pin" type="text" required inputmode="numeric" maxlength="8" placeholder="5555" class="w-full px-2.5 py-2 rounded-lg border brand-border text-xs font-mono bg-white" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold mb-1">الصلاحية والبراند</label>
+              <select id="new-user-brand" class="w-full px-2 py-2 rounded-lg border brand-border text-xs bg-white">
+                <option value="tahweega">موظف - تحويجة</option>
+                <option value="rouh">موظف - روح</option>
+                <option value="admin">مدير عام (كل الفروع)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold mb-1">الفرع المسموح</label>
+              <select id="new-user-branch" class="w-full px-2 py-2 rounded-lg border brand-border text-xs bg-white"></select>
+            </div>
+            <button type="submit" class="brand-bg text-white py-2 px-3 rounded-lg text-xs font-bold hover:opacity-95 transition">إضافة الموظف</button>
+          </form>
+
+          <div id="users-list" class="space-y-2"></div>
+        </div>
+
+        <!-- Saved Reports Log -->
+        <div class="bg-white rounded-2xl border brand-border p-4 sm:p-5 shadow-sm space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-sm sm:text-base font-extrabold">تقارير الجرد المحفوظة</h2>
+              <p class="text-[11px] brand-text-muted">اضغط «فتح» لعرض أي تقرير وطباعته PDF</p>
+            </div>
+            <button id="btn-refresh-reports" type="button" class="px-3 py-1.5 rounded-lg text-xs font-bold brand-bg-soft text-stone-900">تحديث القائمة</button>
+          </div>
+          <div id="admin-reports-list" class="space-y-2"></div>
+        </div>
+
+      </section>
+    </main>
+
+    <!-- Floating Bottom Bar (Counting Only) -->
+    <div id="count-footer-bar" class="hidden fixed bottom-0 left-0 right-0 z-30 bg-white/95 backdrop-blur border-t brand-border p-3 shadow-lg no-print">
+      <div class="max-w-4xl mx-auto flex items-center justify-between gap-3">
+        <div class="text-xs">
+          <span class="block text-stone-500">الأصناف المجردة</span>
+          <strong id="footer-counted" class="text-sm font-extrabold">0 من 279</strong>
+        </div>
+        <button id="btn-go-report" type="button" class="brand-bg text-white px-5 py-2.5 rounded-xl font-bold text-xs sm:text-sm hover:opacity-95 transition">
+          مراجعة وإصدار التقرير &larr;
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirmation Modal -->
+  <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-xl space-y-4">
+      <h3 id="confirm-title" class="text-base font-bold">تأكيد</h3>
+      <p id="confirm-message" class="text-xs sm:text-sm text-stone-600 leading-relaxed"></p>
+      <div class="flex gap-2 justify-end">
+        <button id="confirm-cancel" type="button" class="px-4 py-2 rounded-xl text-xs font-bold bg-stone-100 hover:bg-stone-200 text-stone-800">إلغاء</button>
+        <button id="confirm-ok" type="button" class="px-4 py-2 rounded-xl text-xs font-bold bg-red-600 hover:bg-red-700 text-white">تأكيد</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="hidden fixed bottom-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl bg-stone-900 text-white text-xs font-bold shadow-lg whitespace-nowrap no-print"></div>
+
+  <script>
+    // =========================================================================
+    // DATA (279 SKUs extracted verbatim from دليل الخامات.xlsx)
+    // =========================================================================
+    const CATALOG = [{"code": "11000001", "name": "يمني محمص", "unit": "kilogram", "group": "11"}, {"code": "11000002", "name": "كولومبي محمص", "unit": "kilogram", "group": "11"}, {"code": "11000003", "name": "برازيلي سانتوس محمص", "unit": "kilogram", "group": "11"}, {"code": "11000004", "name": "برازيلي ريو محمص", "unit": "kilogram", "group": "11"}, {"code": "11000005", "name": "حبشي محمص", "unit": "kilogram", "group": "11"}, {"code": "11000006", "name": "بن تركى كلاسيك", "unit": "kilogram", "group": "11"}, {"code": "11000007", "name": "بن تركى اسبشيال", "unit": "kilogram", "group": "11"}, {"code": "11000008", "name": "توليفة كلاسيك فاتح", "unit": "kilogram", "group": "11"}, {"code": "11000009", "name": "توليفة كلاسيك وسط", "unit": "kilogram", "group": "11"}, {"code": "11000010", "name": "توليفة كلاسيك غامق", "unit": "kilogram", "group": "11"}, {"code": "11000011", "name": "توليفة بلاتينم فاتح", "unit": "kilogram", "group": "11"}, {"code": "11000012", "name": "توليفة بلاتينم وسط", "unit": "kilogram", "group": "11"}, {"code": "11000013", "name": "توليفة بلاتينم غامق", "unit": "kilogram", "group": "11"}, {"code": "11000014", "name": "توليفة بريميم فاتح", "unit": "kilogram", "group": "11"}, {"code": "11000015", "name": "توليفة بريميم وسط", "unit": "kilogram", "group": "11"}, {"code": "11000016", "name": "توليفة بريميم غامق", "unit": "kilogram", "group": "11"}, {"code": "11000017", "name": "توليفة البن العربي", "unit": "kilogram", "group": "11"}, {"code": "11000018", "name": "توليفة التخسيس", "unit": "kilogram", "group": "11"}, {"code": "11000019", "name": "توليفة العريس", "unit": "kilogram", "group": "11"}, {"code": "11000020", "name": "توليفة البندق", "unit": "kilogram", "group": "11"}, {"code": "11000021", "name": "توليفة الشوكليت", "unit": "kilogram", "group": "11"}, {"code": "11000022", "name": "توليفة الفرنساوي", "unit": "kilogram", "group": "11"}, {"code": "11000023", "name": "توليفة الكراميل", "unit": "kilogram", "group": "11"}, {"code": "11000024", "name": "توليفة الفانيليا", "unit": "kilogram", "group": "11"}, {"code": "11000025", "name": "اثيوبي هامبيلا", "unit": "kilogram", "group": "11"}, {"code": "11000026", "name": "اثيوبي سيدامو", "unit": "kilogram", "group": "11"}, {"code": "11000027", "name": "برازيلي موجيانا", "unit": "kilogram", "group": "11"}, {"code": "11000028", "name": "برازيلي جيوكيتيبا", "unit": "kilogram", "group": "11"}, {"code": "11000029", "name": "كولومبي توليما", "unit": "kilogram", "group": "11"}, {"code": "11000030", "name": "كولومبي دي كاف", "unit": "kilogram", "group": "11"}, {"code": "11000031", "name": "نيكارجوا", "unit": "kilogram", "group": "11"}, {"code": "11000032", "name": "كوستاريكا", "unit": "kilogram", "group": "11"}, {"code": "11000033", "name": "كيني", "unit": "kilogram", "group": "11"}, {"code": "11000034", "name": "إسبريسو راش", "unit": "kilogram", "group": "11"}, {"code": "11000035", "name": "إسبريسو كريمة", "unit": "kilogram", "group": "11"}, {"code": "11000036", "name": "نسكافيه كلاسيك", "unit": "kilogram", "group": "11"}, {"code": "11000037", "name": "نسكافيه جولد", "unit": "kilogram", "group": "11"}, {"code": "11000038", "name": "بودر شوكليت بلجيكي", "unit": "kilogram", "group": "11"}, {"code": "11000039", "name": "سحلب بودر", "unit": "kilogram", "group": "11"}, {"code": "11000040", "name": "هندي ارابيكا", "unit": "kilogram", "group": "11"}, {"code": "11000041", "name": "بودر ماتشا", "unit": "kilogram", "group": "11"}, {"code": "11000042", "name": "اندونيسي فاتح", "unit": "kilogram", "group": "11"}, {"code": "11000043", "name": "هندي 2a فاتح", "unit": "kilogram", "group": "11"}, {"code": "11000044", "name": "هندي 2a اسبريسو", "unit": "kilogram", "group": "11"}, {"code": "12000001", "name": "حبهان محمص", "unit": "kilogram", "group": "12"}, {"code": "12000002", "name": "جوزة الطيب", "unit": "kilogram", "group": "12"}, {"code": "12000003", "name": "قرنفل", "unit": "kilogram", "group": "12"}, {"code": "12000004", "name": "زر ورد", "unit": "kilogram", "group": "12"}, {"code": "12000005", "name": "زنجبيل بودر", "unit": "kilogram", "group": "12"}, {"code": "12000006", "name": "قرفة عيدان", "unit": "kilogram", "group": "12"}, {"code": "12000007", "name": "قرفة بودر", "unit": "kilogram", "group": "12"}, {"code": "12000008", "name": "جينسينج", "unit": "kilogram", "group": "12"}, {"code": "13000001", "name": "شاي احمر فتلة", "unit": "each", "group": "13"}, {"code": "13000002", "name": "شاي اخضر فتلة", "unit": "each", "group": "13"}, {"code": "13000003", "name": "شاي احمر سايب", "unit": "kilogram", "group": "13"}, {"code": "13000004", "name": "شاي نكهات", "unit": "each", "group": "13"}, {"code": "13000005", "name": "شاي ايرل جراي", "unit": "each", "group": "13"}, {"code": "13000006", "name": "ينسون باكت", "unit": "each", "group": "13"}, {"code": "13000007", "name": "نعناع باكت", "unit": "each", "group": "13"}, {"code": "13000008", "name": "كركديه باكت", "unit": "each", "group": "13"}, {"code": "14000001", "name": "ايس كريم فانيليا", "unit": "kilogram", "group": "14"}, {"code": "14000002", "name": "ايس كريم شوكليت", "unit": "kilogram", "group": "14"}, {"code": "14000003", "name": "ايس كريم مانجا", "unit": "kilogram", "group": "14"}, {"code": "14000004", "name": "ايس كريم فراولة", "unit": "kilogram", "group": "14"}, {"code": "14000005", "name": "لبن تيتراباك 1 لتر", "unit": "kilogram", "group": "14"}, {"code": "14000006", "name": "حليب مكثف", "unit": "kilogram", "group": "14"}, {"code": "14000007", "name": "زبادى", "unit": "each", "group": "14"}, {"code": "14000008", "name": "كريمة ويبي", "unit": "kilogram", "group": "14"}, {"code": "15000001", "name": "فليفر فانيليا", "unit": "Liter", "group": "15"}, {"code": "15000002", "name": "فليفر كراميل", "unit": "Liter", "group": "15"}, {"code": "15000003", "name": "فليفر سولتيد كراميل", "unit": "Liter", "group": "15"}, {"code": "15000004", "name": "فليفر بندق", "unit": "Liter", "group": "15"}, {"code": "15000005", "name": "فليفر موهيتو", "unit": "Liter", "group": "15"}, {"code": "15000006", "name": "فليفر ايرش", "unit": "Liter", "group": "15"}, {"code": "15000007", "name": "فليفر نعناع", "unit": "Liter", "group": "15"}, {"code": "15000008", "name": "فليفر بلو كورواسو", "unit": "Liter", "group": "15"}, {"code": "15000009", "name": "فليفر رمان", "unit": "Liter", "group": "15"}, {"code": "15000010", "name": "فليفر بوب كورن", "unit": "Liter", "group": "15"}, {"code": "16000001", "name": "بودر شوكليت", "unit": "kilogram", "group": "16"}, {"code": "16000002", "name": "بودر فانيليا", "unit": "kilogram", "group": "16"}, {"code": "17000001", "name": "صوص دارك شوكليت", "unit": "kilogram", "group": "17"}, {"code": "17000002", "name": "صوص كراميل", "unit": "kilogram", "group": "17"}, {"code": "17000003", "name": "توبينج وايت شوكليت", "unit": "kilogram", "group": "17"}, {"code": "17000004", "name": "توبينج بلو بيري", "unit": "kilogram", "group": "17"}, {"code": "17000005", "name": "توبينج ميكس بيري", "unit": "kilogram", "group": "17"}, {"code": "17000006", "name": "توبينج ريد بيري", "unit": "kilogram", "group": "17"}, {"code": "17000007", "name": "توبينج فراولة", "unit": "kilogram", "group": "17"}, {"code": "17000008", "name": "توبينج كيوي", "unit": "kilogram", "group": "17"}, {"code": "17000009", "name": "توبينج باشون", "unit": "kilogram", "group": "17"}, {"code": "17000010", "name": "توبينج خوخ", "unit": "kilogram", "group": "17"}, {"code": "17000011", "name": "توبينج مانجا", "unit": "kilogram", "group": "17"}, {"code": "18000001", "name": "مانجا (فاكهة)", "unit": "kilogram", "group": "18"}, {"code": "18000002", "name": "فراولة (فاكهة)", "unit": "kilogram", "group": "18"}, {"code": "18000003", "name": "جوافة (فاكهة)", "unit": "kilogram", "group": "18"}, {"code": "18000004", "name": "كيوي (فاكهة)", "unit": "kilogram", "group": "18"}, {"code": "18000005", "name": "افوجاتو (فاكهة)", "unit": "kilogram", "group": "18"}, {"code": "18000006", "name": "برتقال (فاكهة)", "unit": "kilogram", "group": "18"}, {"code": "18000007", "name": "موز (فاكهة)", "unit": "kilogram", "group": "18"}, {"code": "18000008", "name": "بطيخ (فاكهة)", "unit": "kilogram", "group": "18"}, {"code": "18000009", "name": "كنتالوب (فاكهة)", "unit": "kilogram", "group": "18"}, {"code": "18000010", "name": "تفاح (فاكهة)", "unit": "kilogram", "group": "18"}, {"code": "18000011", "name": "ليمون (فريش)", "unit": "kilogram", "group": "18"}, {"code": "18000012", "name": "نعناع (فريش)", "unit": "kilogram", "group": "18"}, {"code": "19000001", "name": "عصير برتقال تيتراباك", "unit": "Liter", "group": "19"}, {"code": "19000002", "name": "عصير تفاح تيتراباك", "unit": "Liter", "group": "19"}, {"code": "19000003", "name": "عصير مانجا (فريش)", "unit": "Liter", "group": "19"}, {"code": "19000004", "name": "عصير فراولة (فريش)", "unit": "Liter", "group": "19"}, {"code": "19000005", "name": "عصير جوافة (فريش)", "unit": "Liter", "group": "19"}, {"code": "19000006", "name": "عصير برتقال (فريش)", "unit": "Liter", "group": "19"}, {"code": "21000001", "name": "سكر سايب", "unit": "kilogram", "group": "21"}, {"code": "21000002", "name": "سكر باكت (ابيض)", "unit": "kilogram", "group": "21"}, {"code": "21000003", "name": "سكر باكت (بني)", "unit": "kilogram", "group": "21"}, {"code": "21000004", "name": "سكر باكت (دايت)", "unit": "kilogram", "group": "21"}, {"code": "21000005", "name": "زيت ذرة", "unit": "Liter", "group": "21"}, {"code": "21000006", "name": "عسل", "unit": "kilogram", "group": "21"}, {"code": "21000007", "name": "بوبا", "unit": "kilogram", "group": "21"}, {"code": "22000001", "name": "سبريد اوريو", "unit": "kilogram", "group": "22"}, {"code": "22000002", "name": "سبريد نوتيلا", "unit": "kilogram", "group": "22"}, {"code": "22000003", "name": "سبريد روشيه", "unit": "kilogram", "group": "22"}, {"code": "22000004", "name": "سبريد فسدق", "unit": "kilogram", "group": "22"}, {"code": "22000005", "name": "سبريد كيندر", "unit": "kilogram", "group": "22"}, {"code": "22000006", "name": "سبريد لوتس", "unit": "kilogram", "group": "22"}, {"code": "22000007", "name": "بسكوت اوريو", "unit": "kilogram", "group": "22"}, {"code": "22000008", "name": "مكسرات مشكلة", "unit": "kilogram", "group": "22"}, {"code": "22000009", "name": "فسدق", "unit": "kilogram", "group": "22"}, {"code": "22000010", "name": "لوز", "unit": "kilogram", "group": "22"}, {"code": "22000011", "name": "عين جمل", "unit": "kilogram", "group": "22"}, {"code": "22000012", "name": "بندق", "unit": "kilogram", "group": "22"}, {"code": "22000013", "name": "كاجو", "unit": "kilogram", "group": "22"}, {"code": "22000014", "name": "سبريد وايت شوكليت", "unit": "kilogram", "group": "22"}, {"code": "23000001", "name": "كان بيبسي 330 ملل", "unit": "each", "group": "23"}, {"code": "23000002", "name": "كان سفن 330 ملل", "unit": "each", "group": "23"}, {"code": "23000003", "name": "كان سفن 250 ملل (جيب)", "unit": "each", "group": "23"}, {"code": "23000004", "name": "كان فيروز 330 ملل", "unit": "each", "group": "23"}, {"code": "23000005", "name": "كان بريل 330 ملل", "unit": "each", "group": "23"}, {"code": "23000006", "name": "كان ريدبول 250 ملل", "unit": "each", "group": "23"}, {"code": "23000007", "name": "كان فى كولا 330 ملل", "unit": "each", "group": "23"}, {"code": "23000008", "name": "كان تويست كلاسيك", "unit": "each", "group": "23"}, {"code": "23000009", "name": "زجاجة فيوري", "unit": "each", "group": "23"}, {"code": "23000010", "name": "كان تويست توت", "unit": "each", "group": "23"}, {"code": "23000011", "name": "كان في اناناس 330 ملل", "unit": "each", "group": "23"}, {"code": "23000012", "name": "زجاجة مياه صغيرة", "unit": "each", "group": "23"}, {"code": "23000013", "name": "كان في سفن 330 ملل", "unit": "each", "group": "23"}, {"code": "23000014", "name": "كان ميرندا 330 ملل", "unit": "each", "group": "23"}, {"code": "24000001", "name": "معمول سادة (الطحان)", "unit": "each", "group": "24"}, {"code": "24000002", "name": "معمول قرفة (الطحان)", "unit": "each", "group": "24"}, {"code": "24000003", "name": "معمول زعفران (الطحان)", "unit": "each", "group": "24"}, {"code": "24000004", "name": "معمول براون شوكليت (الطحان)", "unit": "each", "group": "24"}, {"code": "24000005", "name": "معمول وايت شوكليت (الطحان)", "unit": "each", "group": "24"}, {"code": "24000006", "name": "باكت تمر كراميل (الطحان)", "unit": "each", "group": "24"}, {"code": "24000007", "name": "باكت تمر شوكليت (الطحان)", "unit": "each", "group": "24"}, {"code": "24000008", "name": "باكت تمر لوز (الطحان)", "unit": "each", "group": "24"}, {"code": "24000009", "name": "علبة تمر لوز 400 جم (الطحان)", "unit": "each", "group": "24"}, {"code": "24000010", "name": "علبة تمر كاجو 400 جم (الطحان)", "unit": "each", "group": "24"}, {"code": "24000011", "name": "شفاف 300 جم (الطحان)", "unit": "each", "group": "24"}, {"code": "24000012", "name": "شفاف 600 جم (الطحان)", "unit": "each", "group": "24"}, {"code": "24000013", "name": "علبة 1 كيلو (الطحان)", "unit": "each", "group": "24"}, {"code": "24000014", "name": "ميكس فواكه 250 جم (الطحان)", "unit": "each", "group": "24"}, {"code": "24000015", "name": "ميكس مكسرات 250 جم (الطحان)", "unit": "each", "group": "24"}, {"code": "24000016", "name": "بسكوت بالتمر (الطحان)", "unit": "each", "group": "24"}, {"code": "24000017", "name": "تمر كاجو 250 جرام (الطحان)", "unit": "each", "group": "24"}, {"code": "24000018", "name": "تمر لوز 250 جرام (الطحان)", "unit": "each", "group": "24"}, {"code": "24000019", "name": "ميني معمول (الطحان)", "unit": "each", "group": "24"}, {"code": "24000020", "name": "معمول فراولة (الطحان)", "unit": "each", "group": "24"}, {"code": "24000021", "name": "باكت ميكس فواكه (الطحان)", "unit": "each", "group": "24"}, {"code": "25000001", "name": "معمول سادة (الشروق)", "unit": "each", "group": "25"}, {"code": "25000002", "name": "معمول قرفة (الشروق)", "unit": "each", "group": "25"}, {"code": "25000003", "name": "تمر كاجو 400 جرام (الشروق)", "unit": "each", "group": "25"}, {"code": "25000004", "name": "تمر لوز 400 جرام (الشروق)", "unit": "each", "group": "25"}, {"code": "25000005", "name": "تمر ميكس كاجو + لوز 550 جرام (الشروق)", "unit": "each", "group": "25"}, {"code": "25000006", "name": "باكت تمر كاجو (الشروق)", "unit": "each", "group": "25"}, {"code": "25000007", "name": "باكت تمر لوز (الشروق)", "unit": "each", "group": "25"}, {"code": "25000008", "name": "باكت تمر دارك شوكليت (الشروق)", "unit": "each", "group": "25"}, {"code": "25000009", "name": "باكت ميكس شوكليت (الشروق)", "unit": "each", "group": "25"}, {"code": "25000010", "name": "تمر ميكس بالقطعة (الشروق)", "unit": "each", "group": "25"}, {"code": "25000011", "name": "تمر لوز بالقطعة (الشروق)", "unit": "each", "group": "25"}, {"code": "25000012", "name": "كيس تمر لوتس 250 جرام (الشروق)", "unit": "each", "group": "25"}, {"code": "25000013", "name": "كيس تمر وايت شوكليت 250 جرام (الشروق)", "unit": "each", "group": "25"}, {"code": "25000014", "name": "كيس تمر جوز الهند 250 جرام (الشروق)", "unit": "each", "group": "25"}, {"code": "25000015", "name": "كيس تمر دارك شوكليت 250 جرام (الشروق)", "unit": "each", "group": "25"}, {"code": "25000016", "name": "كيس تمر اوريو 250 جرام (الشروق)", "unit": "each", "group": "25"}, {"code": "25000017", "name": "كيس تمر لوز وايت & دارك شوكليت 250 جرام (الشروق)", "unit": "each", "group": "25"}, {"code": "25000018", "name": "كيس تمر بستاشيو 250 جرام (الشروق)", "unit": "each", "group": "25"}, {"code": "25000019", "name": "كيس تمر فراولة 250 جرام (الشروق)", "unit": "each", "group": "25"}, {"code": "25000020", "name": "كيس تمر لوز دارك 250 جرام (الشروق)", "unit": "each", "group": "25"}, {"code": "25000021", "name": "كيس تمر قهوة 250 جرام (الشروق)", "unit": "each", "group": "25"}, {"code": "25000022", "name": "كيس تمر بندق 250 جرام (الشروق)", "unit": "each", "group": "25"}, {"code": "25000023", "name": "كيس تمر مانجا 250 جرام (الشروق)", "unit": "each", "group": "25"}, {"code": "25000024", "name": "علبة تمر عسل وسمسم (الشروق)", "unit": "each", "group": "25"}, {"code": "25000025", "name": "كيس تمر فواكه 250 جرام (الشروق)", "unit": "each", "group": "25"}, {"code": "26000001", "name": "كوب 4 ورق", "unit": "each", "group": "26"}, {"code": "26000002", "name": "كوب 6.5 ورق", "unit": "each", "group": "26"}, {"code": "26000003", "name": "كوب 8 ورق", "unit": "each", "group": "26"}, {"code": "26000004", "name": "كوب 12 ورق", "unit": "each", "group": "26"}, {"code": "26000005", "name": "كوب 4 ورق شعبي", "unit": "each", "group": "26"}, {"code": "26000006", "name": "كوب 6.5 ورق شعبي", "unit": "each", "group": "26"}, {"code": "26000007", "name": "كوب 8 ورق شعبي", "unit": "each", "group": "26"}, {"code": "26000008", "name": "كوب 12 ورق شعبي", "unit": "each", "group": "26"}, {"code": "26000009", "name": "كوب 14 شفاف مطبوع", "unit": "each", "group": "26"}, {"code": "26000010", "name": "كوب 16 شفاف مطبوع", "unit": "each", "group": "26"}, {"code": "26000011", "name": "غطاء كوب شفاف", "unit": "each", "group": "26"}, {"code": "26000012", "name": "غطاء كوب 12 اونز", "unit": "each", "group": "26"}, {"code": "26000013", "name": "غطاء كوب 8 اونز", "unit": "each", "group": "26"}, {"code": "26000014", "name": "كرتونة 1 كيلو", "unit": "each", "group": "26"}, {"code": "26000015", "name": "كرتونة 500 جرام", "unit": "each", "group": "26"}, {"code": "27000001", "name": "شنط بيع قماش", "unit": "each", "group": "27"}, {"code": "27000002", "name": "اكياس بن كيلو", "unit": "kilogram", "group": "27"}, {"code": "27000003", "name": "اكياس بن نص", "unit": "kilogram", "group": "27"}, {"code": "27000004", "name": "اكياس بن ربع", "unit": "kilogram", "group": "27"}, {"code": "27000005", "name": "اكياس بن تمن", "unit": "kilogram", "group": "27"}, {"code": "27000006", "name": "علب 250 جرام", "unit": "each", "group": "27"}, {"code": "27000007", "name": "اكياس بورشن", "unit": "kilogram", "group": "27"}, {"code": "27000008", "name": "هولدر 4 عين", "unit": "each", "group": "27"}, {"code": "27000009", "name": "هولدر 2 عين", "unit": "each", "group": "27"}, {"code": "27000010", "name": "سليف كرتون 12 سم", "unit": "each", "group": "27"}, {"code": "27000011", "name": "سليف كرتون 8 سم", "unit": "each", "group": "27"}, {"code": "27000012", "name": "شاليموه اسود مغلف", "unit": "each", "group": "27"}, {"code": "27000013", "name": "استيلر", "unit": "each", "group": "27"}, {"code": "27000014", "name": "بكر كاشير", "unit": "each", "group": "27"}, {"code": "27000015", "name": "بكر فيزا", "unit": "each", "group": "27"}, {"code": "27000016", "name": "كيس كوستر", "unit": "each", "group": "27"}, {"code": "27000017", "name": "بامب فليفر", "unit": "each", "group": "27"}, {"code": "27000018", "name": "بامب توبينج", "unit": "each", "group": "27"}, {"code": "27000019", "name": "طلق نيتروجين", "unit": "each", "group": "27"}, {"code": "27000020", "name": "كرتون", "unit": "each", "group": "27"}, {"code": "27000021", "name": "اكياس بن 5 كيلو", "unit": "each", "group": "27"}, {"code": "28000001", "name": "مناديل علب", "unit": "each", "group": "28"}, {"code": "28000002", "name": "مناديل رول", "unit": "each", "group": "28"}, {"code": "28000003", "name": "صابون", "unit": "Liter", "group": "28"}, {"code": "28000004", "name": "كلور", "unit": "Liter", "group": "28"}, {"code": "28000005", "name": "ديتول", "unit": "Liter", "group": "28"}, {"code": "28000006", "name": "معطر ارض", "unit": "Liter", "group": "28"}, {"code": "28000007", "name": "شاور جيل", "unit": "Liter", "group": "28"}, {"code": "28000008", "name": "معطر جو", "unit": "Liter", "group": "28"}, {"code": "28000009", "name": "فلاش", "unit": "each", "group": "28"}, {"code": "28000010", "name": "ملمع خشب", "unit": "each", "group": "28"}, {"code": "28000011", "name": "ملمع زجاج", "unit": "each", "group": "28"}, {"code": "28000012", "name": "ريد زباب", "unit": "each", "group": "28"}, {"code": "28000013", "name": "اكياس قمامة", "unit": "kilogram", "group": "28"}, {"code": "28000014", "name": "سبونش", "unit": "each", "group": "28"}, {"code": "28000015", "name": "سلك", "unit": "each", "group": "28"}, {"code": "28000016", "name": "فوط", "unit": "each", "group": "28"}, {"code": "28000017", "name": "مقشة", "unit": "each", "group": "28"}, {"code": "28000018", "name": "مباية", "unit": "each", "group": "28"}, {"code": "28000019", "name": "مساحة", "unit": "each", "group": "28"}, {"code": "28000020", "name": "يد خشب", "unit": "each", "group": "28"}, {"code": "28000021", "name": "جردل مبايه", "unit": "each", "group": "28"}, {"code": "28000022", "name": "ملح ليمون", "unit": "kilogram", "group": "28"}, {"code": "28000023", "name": "جوانتي كيس", "unit": "each", "group": "28"}, {"code": "28000024", "name": "جوانتى لاتكس", "unit": "each", "group": "28"}, {"code": "28000025", "name": "جاروف", "unit": "each", "group": "28"}, {"code": "29000001", "name": "سبرتاية زجاج", "unit": "each", "group": "29"}, {"code": "29000002", "name": "سبرتاية فخار", "unit": "each", "group": "29"}, {"code": "29000003", "name": "فنجان زجاج", "unit": "each", "group": "29"}, {"code": "29000004", "name": "كوستر خشب", "unit": "each", "group": "29"}, {"code": "31000001", "name": "كرواسون ساده", "unit": "each", "group": "31"}, {"code": "31000002", "name": "كرواسون حبة البركه", "unit": "each", "group": "31"}, {"code": "41000001", "name": "عبوة كلاسيك فاتح سادة 250 جرام", "unit": "each", "group": "41"}, {"code": "41000002", "name": "عبوة كلاسيك فاتح محوج 250 جرام", "unit": "each", "group": "41"}, {"code": "41000003", "name": "عبوة كلاسيك وسط سادة 250 جرام", "unit": "each", "group": "41"}, {"code": "41000004", "name": "عبوة كلاسيك وسط محوج 250 جرام", "unit": "each", "group": "41"}, {"code": "41000005", "name": "عبوة بلاتنيم فاتح سادة 250 جرام", "unit": "each", "group": "41"}, {"code": "41000006", "name": "عبوة بلاتنيم فاتح محوج 250 جرام", "unit": "each", "group": "41"}, {"code": "41000007", "name": "عبوة بلاتنيم وسط سادة 250 جرام", "unit": "each", "group": "41"}, {"code": "41000008", "name": "عبوة بلاتنيم وسط محوج 250 جرام", "unit": "each", "group": "41"}, {"code": "41000009", "name": "عبوة بريميم فاتح سادة 250 جرام", "unit": "each", "group": "41"}, {"code": "41000010", "name": "عبوة بريميم فاتح محوج 250 جرام", "unit": "each", "group": "41"}, {"code": "41000011", "name": "عبوة بريميم وسط سادة 250 جرام", "unit": "each", "group": "41"}, {"code": "41000012", "name": "عبوة بريميم وسط محوج 250 جرام", "unit": "each", "group": "41"}, {"code": "41000013", "name": "عبوة اسبريسو راش 250 جرام", "unit": "each", "group": "41"}, {"code": "41000014", "name": "عبوة اسبريسو تيربو 250 جرام", "unit": "each", "group": "41"}, {"code": "41000015", "name": "عبوة اسبريسو سيجنتشر 250 جرام", "unit": "each", "group": "41"}, {"code": "51000001", "name": "شوفان 33 جرام (ديمه)", "unit": "each", "group": "51"}, {"code": "51000002", "name": "فانتزي شوكليت (ديمه)", "unit": "each", "group": "51"}, {"code": "51000003", "name": "نيو شوكليت (ديمه)", "unit": "each", "group": "51"}, {"code": "51000004", "name": "بسكوت بالتمر 50 جرام (ديمه)", "unit": "each", "group": "51"}, {"code": "51000005", "name": "بسكوت بالتمر سوفتي (ديمه)", "unit": "each", "group": "51"}, {"code": "51000006", "name": "معمول سادة (ديمه)", "unit": "each", "group": "51"}, {"code": "51000007", "name": "بسكوت بالتمر 75 جرام (ديمه)", "unit": "each", "group": "51"}];
+
+    const BRANDS = {
+      tahweega: {
+        id: 'tahweega',
+        name: 'تحويجة',
+        short: 'ت',
+        branches: ['فرع القناطر', 'فرع العجوزة', 'المخزن الرئيسي']
+      },
+      rouh: {
+        id: 'rouh',
+        name: 'روح',
+        short: 'ر',
+        branches: ['فرع القناطر']
+      }
+    };
+
+    const GROUP_NAMES = {
+      '11': 'البن والتوليفات', '12': 'التوابل والمحوجات', '13': 'الشاي والأعشاب',
+      '14': 'الآيس كريم', '15': 'النكهات والفليفر', '16': 'بودرة المشروبات',
+      '17': 'الصوصات والتوبينج', '18': 'الفواكه', '19': 'العصائر',
+      '21': 'السكر', '22': 'السبريد', '23': 'المشروبات الغازية والمعلبات',
+      '24': 'الطحان (معمول وتمور)', '25': 'الشروق (معمول وتمور)',
+      '26': 'الأكواب الورقية والبلاستيك', '27': 'الشنط وأكياس التعبئة',
+      '28': 'النظافة والمستهلكات', '29': 'الأدوات والإكسسوارات',
+      '31': 'المخبوزات والكرواسون', '41': 'عبوات البن الجاهزة',
+      '51': 'بسكويت ومقرمشات ديمه'
+    };
+
+    const UNIT_LABELS = { kilogram: 'كجم', Liter: 'لتر', each: 'قطعة' };
+
+    const DEFAULT_USERS = [
+      { id: 'u-admin', full_name: 'المدير العام', pin_code: '9999', role: 'admin', brand: 'all', branch: 'all', is_active: true },
+      { id: 'u-agouza', full_name: 'محمد علي', pin_code: '1234', role: 'staff', brand: 'tahweega', branch: 'فرع العجوزة', is_active: true },
+      { id: 'u-qanater-t', full_name: 'مسؤول القناطر', pin_code: '2222', role: 'staff', brand: 'tahweega', branch: 'فرع القناطر', is_active: true },
+      { id: 'u-wh', full_name: 'مسؤول المخزن الرئيسي', pin_code: '3333', role: 'staff', brand: 'tahweega', branch: 'المخزن الرئيسي', is_active: true },
+      { id: 'u-rouh', full_name: 'مسؤول فرع روح', pin_code: '4444', role: 'staff', brand: 'rouh', branch: 'فرع القناطر', is_active: true }
+    ];
+
+    const K_DRAFT = 'tr_inv_draft_v2';
+    const K_HISTORY = 'tr_inv_history_v2';
+    const K_USERS = 'tr_inv_users_v2';
+    const K_SB = 'tr_inv_sb_cfg_v2';
+
+    // Optional hard-coded Supabase config if owner wants zero-login config on GitHub Pages
+    const HARDCODED_SB_URL = 'https://dfqxwhfhzekvxptnpoxg.supabase.co';
+    const HARDCODED_SB_KEY = 'sb_publishable_wZD1_z3_a5Y67Afne-eF-w_Z0-s9Y-g';
+
+    // =========================================================================
+    // STATE
+    // =========================================================================
+    function nowDate() { return new Date().toISOString().slice(0, 10); }
+    function nowTime() {
+      const d = new Date();
+      return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+    }
+    function makeDocId() {
+      const d = new Date();
+      return `INV-${String(d.getFullYear()).slice(-2)}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}-${String(d.getHours()).padStart(2, '0')}${String(d.getMinutes()).padStart(2, '0')}`;
+    }
+
+    const state = {
+      currentUser: null,
+      sbUrl: HARDCODED_SB_URL,
+      sbKey: HARDCODED_SB_KEY,
+      sbConnected: false,
+      users: [...DEFAULT_USERS],
+      history: [],
+      remoteReports: [],
+      tab: 'setup',
+      brand: 'tahweega',
+      branch: 'فرع القناطر',
+      employee: '',
+      reviewer: '',
+      date: nowDate(),
+      time: nowTime(),
+      generalNotes: '',
+      docId: makeDocId(),
+      counts: {},
+      notes: {},
+      search: '',
+      groupFilter: 'all',
+      statusFilter: 'all',
+      reportMode: 'entered',
+      showSigImg: true,
+      sigDataUrl: ''
+    };
+
+    let confirmCallback = null;
+
+    function safeGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+    function safeSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+    function safeDel(k) { try { localStorage.removeItem(k); } catch (e) {} }
+
+    function hasSbConfig() { return !!(state.sbUrl && state.sbKey && state.sbUrl.startsWith('https://')); }
+
+    function sbHeaders(extra) {
+      const h = {
+        'apikey': state.sbKey,
+        'Content-Type': 'application/json'
+      };
+      // Legacy JWT anon keys use Authorization: Bearer; new sb_publishable_ keys only need apikey
+      if (state.sbKey && !state.sbKey.startsWith('sb_publishable_')) {
+        h['Authorization'] = 'Bearer ' + state.sbKey;
+      }
+      return Object.assign(h, extra || {});
+    }
+
+    async function sbFetch(path, opts) {
+      const url = state.sbUrl.replace(/\/+$/, '') + '/rest/v1/' + path;
+      const res = await fetch(url, Object.assign({}, opts, { headers: sbHeaders(opts && opts.headers) }));
+      if (!res.ok) {
+        const txt = await res.text();
+        throw new Error(txt || ('HTTP ' + res.status));
+      }
+      const text = await res.text();
+      return text ? JSON.parse(text) : null;
+    }
+
+    function escapeHtml(s) {
+      return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden', 'toast-enter');
+      void el.offsetWidth;
+      el.classList.add('toast-enter');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.add('hidden'), 2600);
+    }
+
+    function openConfirm(title, message, onOk) {
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-message').textContent = message;
+      confirmCallback = onOk;
+      document.getElementById('confirm-modal').classList.remove('hidden');
+    }
+    function closeConfirm() {
+      document.getElementById('confirm-modal').classList.add('hidden');
+      confirmCallback = null;
+    }
+
+    function loadLocalData() {
+      const sbRaw = safeGet(K_SB);
+      if (sbRaw && !HARDCODED_SB_URL) {
+        try {
+          const cfg = JSON.parse(sbRaw);
+          if (cfg.url && cfg.key) { state.sbUrl = cfg.url; state.sbKey = cfg.key; }
+        } catch (e) {}
+      }
+      const uRaw = safeGet(K_USERS);
+      if (uRaw) {
+        try {
+          const arr = JSON.parse(uRaw);
+          if (Array.isArray(arr) && arr.length > 0) state.users = arr;
+        } catch (e) {}
+      }
+      const hRaw = safeGet(K_HISTORY);
+      if (hRaw) {
+        try { state.history = JSON.parse(hRaw) || []; } catch (e) { state.history = []; }
+      }
+    }
+
+    function updateCloudIndicators() {
+      const dot = document.getElementById('login-cloud-dot');
+      const lbl = document.getElementById('login-cloud-label');
+      const badge = document.getElementById('admin-cloud-badge');
+      const statusLine = document.getElementById('save-status-line');
+
+      if (hasSbConfig()) {
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+        lbl.textContent = state.sbConnected ? 'متصل بـ Supabase (حفظ سحابي مباشر)' : 'Supabase مضاف (اضغط دخول للتحقق)';
+        badge.className = 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-900';
+        badge.textContent = 'متصل أونلاين';
+        statusLine.textContent = 'سيتم حفظ التقرير أونلاين في Supabase + نسخة احتياطية على الجهاز.';
+      } else {
+        dot.className = 'w-2 h-2 rounded-full bg-amber-500';
+        lbl.textContent = 'وضع تجريبي محلي (بدون ربط Supabase)';
+        badge.className = 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-100 text-amber-900';
+        badge.textContent = 'وضع محلي';
+        statusLine.textContent = 'الوضع المحلي: الحفظ داخل نفس الجهاز + تصدير PDF/Excel. للربط السحابي افتح تبويب الإدارة.';
+      }
+    }
+
+    // =========================================================================
+    // LOGIN & PERMISSIONS
+    // =========================================================================
+    async function attemptLogin(pin) {
+      const cleanPin = String(pin || '').trim();
+      const errEl = document.getElementById('login-error');
+      errEl.classList.add('hidden');
+      if (!cleanPin) {
+        errEl.textContent = 'من فضلك أدخل الرقم السري';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      let foundUser = null;
+      if (hasSbConfig()) {
+        try {
+          const rows = await sbFetch(`inventory_users?pin_code=eq.${encodeURIComponent(cleanPin)}&is_active=eq.true&select=*`);
+          state.sbConnected = true;
+          updateCloudIndicators();
+          if (rows && rows.length > 0) foundUser = rows[0];
+        } catch (e) {
+          showToast('تعذر الاتصال بـ Supabase — جاري التحقق محلياً');
+        }
+      }
+
+      if (!foundUser) {
+        foundUser = state.users.find(u => u.pin_code === cleanPin && u.is_active !== false) || null;
+      }
+
+      if (!foundUser) {
+        errEl.textContent = 'الرقم السري غير صحيح أو الحساب موقوف';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      state.currentUser = foundUser;
+      applyUserPermissions();
+      loadDraftForUser();
+      document.getElementById('login-screen').classList.add('hidden');
+      document.getElementById('app-shell').classList.remove('hidden');
+      document.getElementById('pin-input').value = '';
+      switchTab('setup');
+      showToast(`أهلاً يا ${foundUser.full_name}`);
+    }
+
+    function applyUserPermissions() {
+      const u = state.currentUser;
+      const isAdmin = u.role === 'admin';
+      const permBanner = document.getElementById('permission-banner');
+      const permText = document.getElementById('permission-banner-text');
+      const adminTab = document.getElementById('tab-btn-admin');
+      const userPill = document.getElementById('header-user-pill');
+
+      adminTab.classList.toggle('hidden', !isAdmin);
+      userPill.textContent = isAdmin ? `${u.full_name} (مدير)` : u.full_name;
+      userPill.classList.remove('hidden');
+
+      if (!isAdmin) {
+        state.brand = BRANDS[u.brand] ? u.brand : 'tahweega';
+        state.branch = u.branch;
+        state.employee = u.full_name;
+        permText.textContent = `${BRANDS[state.brand].name} • ${state.branch} فقط`;
+        permBanner.classList.remove('hidden');
+      } else {
+        permBanner.classList.add('hidden');
+        if (!state.employee) state.employee = u.full_name;
+      }
+
+      syncSetupInputs();
+      applyTheme();
+      updateCounters();
+    }
+
+    function draftKey() {
+      if (!state.currentUser) return K_DRAFT;
+      return `${K_DRAFT}_${state.brand}_${state.branch}`;
+    }
+
+    function saveDraft() {
+      safeSet(draftKey(), JSON.stringify({
+        brand: state.brand, branch: state.branch, employee: state.employee,
+        reviewer: state.reviewer, date: state.date, time: state.time,
+        generalNotes: state.generalNotes, docId: state.docId,
+        counts: state.counts, notes: state.notes, sigDataUrl: state.sigDataUrl
+      }));
+    }
+
+    function loadDraftForUser() {
+      state.counts = {};
+      state.notes = {};
+      state.sigDataUrl = '';
+      state.generalNotes = '';
+      state.docId = makeDocId();
+      state.date = nowDate();
+      state.time = nowTime();
+      document.getElementById('draft-banner').classList.add('hidden');
+
+      const raw = safeGet(draftKey());
+      if (raw) {
+        try {
+          const d = JSON.parse(raw);
+          if (d && typeof d === 'object') {
+            if (d.counts) state.counts = d.counts;
+            if (d.notes) state.notes = d.notes;
+            if (d.reviewer) state.reviewer = d.reviewer;
+            if (d.generalNotes) state.generalNotes = d.generalNotes;
+            if (d.docId) state.docId = d.docId;
+            if (d.date) state.date = d.date;
+            if (d.time) state.time = d.time;
+            if (d.sigDataUrl) state.sigDataUrl = d.sigDataUrl;
+            const c = getEnteredCount();
+            if (c > 0) {
+              document.getElementById('draft-banner-detail').textContent = `${BRANDS[state.brand].name} - ${state.branch} • تم إدخال ${c} صنف`;
+              document.getElementById('draft-banner').classList.remove('hidden');
+            }
+          }
+        } catch (e) {}
+      }
+      syncSetupInputs();
+      updateCounters();
+    }
+
+    function getEnteredCount() {
+      return Object.keys(state.counts).filter(k => state.counts[k] !== '' && state.counts[k] !== null && state.counts[k] !== undefined).length;
+    }
+
+    function applyTheme() {
+      const isAdmin = state.currentUser && state.currentUser.role === 'admin';
+      document.body.setAttribute('data-brand', state.brand);
+      const b = BRANDS[state.brand];
+      document.getElementById('header-badge').textContent = b.short;
+      document.getElementById('header-subtitle').textContent = `${b.name} • ${state.branch}`;
+
+      // Brand buttons
+      const brandGrid = document.getElementById('brand-grid');
+      const allowedBrands = isAdmin ? ['tahweega', 'rouh'] : [state.brand];
+      brandGrid.className = allowedBrands.length === 1 ? 'grid grid-cols-1 gap-2.5' : 'grid grid-cols-2 gap-2.5';
+      brandGrid.innerHTML = allowedBrands.map(bk => {
+        const brObj = BRANDS[bk];
+        const picked = bk === state.brand;
+        return `<button type="button" data-brand-pick="${bk}" class="p-3 rounded-xl border-2 text-right transition flex items-center justify-between ${picked ? 'shadow-sm' : 'bg-white border-stone-200'}" style="${picked ? 'border-color: var(--brand-primary); background-color: var(--brand-accent-soft);' : ''}">
+          <div>
+            <div class="font-extrabold text-sm sm:text-base">${brObj.name}</div>
+            <div class="text-[11px] brand-text-muted">${isAdmin ? brObj.branches.length + ' مواقع' : 'مخصص لصلاحيتك'}</div>
+          </div>
+          <span class="w-3 h-3 rounded-full" style="background: ${bk === 'tahweega' ? '#2c1a12' : '#1f2e24'};"></span>
+        </button>`;
+      }).join('');
+
+      if (isAdmin) {
+        brandGrid.querySelectorAll('[data-brand-pick]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.brand = btn.dataset.brandPick;
+            state.branch = BRANDS[state.brand].branches[0];
+            applyTheme();
+            loadDraftForUser();
+          });
+        });
+      }
+
+      // Branch buttons
+      const branchGrid = document.getElementById('branch-grid');
+      const allowedBranches = isAdmin ? b.branches : [state.branch];
+      branchGrid.className = allowedBranches.length === 1 ? 'grid grid-cols-1 gap-2' : 'grid grid-cols-1 sm:grid-cols-3 gap-2';
+      branchGrid.innerHTML = allowedBranches.map(br => {
+        const active = br === state.branch;
+        return `<button type="button" data-branch="${escapeHtml(br)}" class="px-3 py-2.5 rounded-xl border-2 text-xs sm:text-sm font-bold transition text-center ${active ? 'text-white shadow-sm' : 'bg-white border-stone-200 text-stone-700 hover:bg-stone-50'}" style="${active ? 'background-color: var(--brand-primary); border-color: var(--brand-primary);' : ''}">${escapeHtml(br)}</button>`;
+      }).join('');
+
+      if (isAdmin) {
+        branchGrid.querySelectorAll('[data-branch]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.branch = btn.dataset.branch;
+            applyTheme();
+            loadDraftForUser();
+          });
+        });
+      }
+    }
+
+    function populateGroupSelect() {
+      const sel = document.getElementById('group-select');
+      const counts = {};
+      CATALOG.forEach(item => { counts[item.group] = (counts[item.group] || 0) + 1; });
+      sel.innerHTML = `<option value="all">كل الأقسام (${CATALOG.length})</option>` +
+        Object.keys(counts).sort().map(g => `<option value="${g}">${GROUP_NAMES[g] || 'مجموعة ' + g} (${counts[g]})</option>`).join('');
+      sel.value = state.groupFilter;
+    }
+
+    function updateCounters() {
+      const entered = getEnteredCount();
+      const total = CATALOG.length;
+      const pct = total > 0 ? Math.round((entered / total) * 100) : 0;
+      document.getElementById('setup-total-items').textContent = `${total} صنف`;
+      document.getElementById('setup-counted-items').textContent = `${entered} صنف`;
+      document.getElementById('progress-text').textContent = `${entered} / ${total} (${pct}%)`;
+      document.getElementById('progress-bar').style.width = `${pct}%`;
+      document.getElementById('chip-all-count').textContent = total;
+      document.getElementById('chip-entered-count').textContent = entered;
+      document.getElementById('chip-pending-count').textContent = total - entered;
+      document.getElementById('footer-counted').textContent = `${entered} من ${total}`;
+    }
+
+    function switchTab(tab) {
+      if (tab === 'admin' && (!state.currentUser || state.currentUser.role !== 'admin')) return;
+      state.tab = tab;
+      document.getElementById('setup-section').classList.toggle('hidden', tab !== 'setup');
+      document.getElementById('count-section').classList.toggle('hidden', tab !== 'count');
+      document.getElementById('report-section').classList.toggle('hidden', tab !== 'report');
+      document.getElementById('admin-section').classList.toggle('hidden', tab !== 'admin');
+      document.getElementById('count-footer-bar').classList.toggle('hidden', tab !== 'count');
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        const active = btn.dataset.tab === tab;
+        const hidden = btn.classList.contains('hidden');
+        btn.className = (hidden ? 'hidden ' : '') + (active
+          ? 'tab-btn flex-1 min-w-[78px] py-2 px-2 rounded-lg text-xs sm:text-sm font-bold transition bg-white text-stone-900 shadow-sm'
+          : 'tab-btn flex-1 min-w-[78px] py-2 px-2 rounded-lg text-xs sm:text-sm font-bold transition bg-white/10 text-white hover:bg-white/20');
+      });
+
+      if (tab === 'count') renderItems();
+      else if (tab === 'report') { renderReport(); resizeSigCanvas(); updateCloudIndicators(); }
+      else if (tab === 'admin') { renderAdminPanel(); }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function syncSetupInputs() {
+      document.getElementById('input-employee').value = state.employee;
+      document.getElementById('input-reviewer').value = state.reviewer;
+      document.getElementById('input-date').value = state.date;
+      document.getElementById('input-time').value = state.time;
+      document.getElementById('input-general-notes').value = state.generalNotes;
+    }
+
+    // =========================================================================
+    // COUNTING VIEW
+    // =========================================================================
+    function getFilteredItems() {
+      const q = state.search.trim().toLowerCase();
+      return CATALOG.filter(item => {
+        if (state.groupFilter !== 'all' && item.group !== state.groupFilter) return false;
+        const val = state.counts[item.code];
+        const hasVal = val !== '' && val !== null && val !== undefined;
+        if (state.statusFilter === 'entered' && !hasVal) return false;
+        if (state.statusFilter === 'pending' && hasVal) return false;
+        if (q) return item.name.toLowerCase().includes(q) || item.code.toLowerCase().includes(q);
+        return true;
+      });
+    }
+
+    function renderItems() {
+      const list = getFilteredItems();
+      const container = document.getElementById('items-container');
+      const empty = document.getElementById('empty-state');
+      if (list.length === 0) {
+        container.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+      empty.classList.add('hidden');
+      container.innerHTML = list.map(item => {
+        const val = state.counts[item.code] !== undefined ? state.counts[item.code] : '';
+        const hasVal = val !== '';
+        const note = state.notes[item.code] || '';
+        const unitLabel = UNIT_LABELS[item.unit] || item.unit;
+        const grpLabel = GROUP_NAMES[item.group] || item.group;
+        const step = item.unit === 'each' ? '1' : '0.5';
+        return `
+          <div class="item-card rounded-2xl border p-3 transition shadow-sm ${hasVal ? 'bg-amber-50/40 border-amber-300' : 'bg-white brand-border'}" data-code="${item.code}">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0 flex-1">
+                <div class="flex flex-wrap items-center gap-1.5 mb-0.5">
+                  <span class="font-mono text-[11px] font-bold px-1.5 py-0.5 rounded bg-stone-100 text-stone-700">${item.code}</span>
+                  <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded brand-bg-soft text-stone-800">${escapeHtml(unitLabel)}</span>
+                  <span class="text-[10px] text-stone-400 truncate">${escapeHtml(grpLabel)}</span>
+                </div>
+                <div class="font-bold text-sm leading-snug text-stone-900">${escapeHtml(item.name)}</div>
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                <button type="button" data-act="dec" data-step="${step}" class="w-8 h-9 rounded-lg bg-stone-100 hover:bg-stone-200 font-bold text-base text-stone-700 flex items-center justify-center active:scale-95">−</button>
+                <input type="number" step="any" min="0" inputmode="decimal" data-qty-input="${item.code}" value="${escapeHtml(val)}" placeholder="—" class="w-16 h-9 text-center rounded-lg border font-extrabold text-sm focus:outline-none focus:ring-2 focus:ring-amber-600/30 ${hasVal ? 'border-amber-400 bg-white text-stone-900' : 'border-stone-300 bg-stone-50'}" />
+                <button type="button" data-act="inc" data-step="${step}" class="w-8 h-9 rounded-lg brand-bg text-white font-bold text-base flex items-center justify-center active:scale-95">+</button>
+              </div>
+            </div>
+            <div class="mt-2 pt-2 border-t border-stone-100">
+              <input type="text" data-note-input="${item.code}" value="${escapeHtml(note)}" placeholder="ملاحظة على الصنف (تالف / منتهي الصلاحية / كرتونة مفتوحة)..." class="w-full text-[11px] bg-transparent text-stone-600 placeholder:text-stone-400 focus:outline-none" />
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function formatQty(num) {
+      if (num === '' || num === null || num === undefined) return '';
+      const n = Number(num);
+      if (Number.isNaN(n)) return String(num);
+      return Number.isInteger(n) ? String(n) : n.toFixed(2).replace(/\.?0+$/, '');
+    }
+
+    // =========================================================================
+    // REPORT VIEW
+    // =========================================================================
+    function renderReport() {
+      const b = BRANDS[state.brand];
+      document.getElementById('rpt-brand').textContent = b.name;
+      document.getElementById('rpt-doc-id').textContent = '#' + state.docId;
+      document.getElementById('rpt-date').textContent = state.date || '—';
+      document.getElementById('rpt-time').textContent = state.time || '—';
+      document.getElementById('rpt-branch').textContent = state.branch || '—';
+      document.getElementById('rpt-employee').textContent = state.employee.trim() || 'غير محدد';
+      document.getElementById('rpt-reviewer').textContent = state.reviewer.trim() || '—';
+      document.getElementById('rpt-sig-emp-name').textContent = state.employee.trim() || '—';
+      document.getElementById('rpt-sig-rev-name').textContent = state.reviewer.trim() || '—';
+
+      const notesWrap = document.getElementById('rpt-general-notes-wrap');
+      if (state.generalNotes.trim()) {
+        document.getElementById('rpt-general-notes').textContent = state.generalNotes.trim();
+        notesWrap.classList.remove('hidden');
+      } else {
+        notesWrap.classList.add('hidden');
+      }
+
+      document.querySelectorAll('.report-mode-btn').forEach(btn => {
+        const active = btn.dataset.reportMode === state.reportMode;
+        btn.className = active
+          ? 'report-mode-btn px-3 py-1.5 rounded-lg text-xs font-bold transition bg-white shadow-sm text-stone-900'
+          : 'report-mode-btn px-3 py-1.5 rounded-lg text-xs font-bold transition text-stone-600';
+      });
+
+      const rows = CATALOG.filter(item => {
+        if (state.reportMode === 'all') return true;
+        const v = state.counts[item.code];
+        return v !== '' && v !== null && v !== undefined;
+      });
+      document.getElementById('rpt-item-count').textContent = rows.length;
+
+      let totalKg = 0, totalLiter = 0, totalEach = 0;
+      const tbody = document.getElementById('rpt-tbody');
+      const emptyNotice = document.getElementById('rpt-empty-notice');
+      if (rows.length === 0) {
+        tbody.innerHTML = '';
+        emptyNotice.classList.remove('hidden');
+      } else {
+        emptyNotice.classList.add('hidden');
+        tbody.innerHTML = rows.map((item, idx) => {
+          const rawVal = state.counts[item.code];
+          const hasVal = rawVal !== '' && rawVal !== null && rawVal !== undefined;
+          const numVal = hasVal ? parseFloat(rawVal) : 0;
+          if (hasVal && !Number.isNaN(numVal)) {
+            if (item.unit === 'kilogram') totalKg += numVal;
+            else if (item.unit === 'Liter') totalLiter += numVal;
+            else totalEach += numVal;
+          }
+          return `<tr class="${idx % 2 === 1 ? 'bg-stone-50/70' : 'bg-white'}">
+            <td class="py-1.5 px-2 border border-stone-300 text-center text-stone-500">${idx + 1}</td>
+            <td class="py-1.5 px-2 border border-stone-300 font-mono text-[11px]">${item.code}</td>
+            <td class="py-1.5 px-2 border border-stone-300 font-semibold">${escapeHtml(item.name)}</td>
+            <td class="py-1.5 px-2 border border-stone-300 text-center">${escapeHtml(UNIT_LABELS[item.unit] || item.unit)}</td>
+            <td class="py-1.5 px-2 border border-stone-300 text-center font-extrabold">${hasVal ? escapeHtml(formatQty(rawVal)) : ''}</td>
+            <td class="py-1.5 px-2 border border-stone-300 text-[11px] text-stone-600">${escapeHtml(state.notes[item.code] || '')}</td>
+          </tr>`;
+        }).join('');
+      }
+
+      document.getElementById('rpt-total-kg').textContent = formatQty(totalKg);
+      document.getElementById('rpt-total-liter').textContent = formatQty(totalLiter);
+      document.getElementById('rpt-total-each').textContent = formatQty(totalEach);
+
+      const sigImg = document.getElementById('rpt-sig-img');
+      if (state.showSigImg && state.sigDataUrl) {
+        sigImg.src = state.sigDataUrl;
+        sigImg.classList.remove('hidden');
+      } else {
+        sigImg.classList.add('hidden');
+      }
+    }
+
+    // =========================================================================
+    // SAVE REPORT (Supabase + Local Backup)
+    // =========================================================================
+    async function saveReport() {
+      const enteredItems = CATALOG.filter(item => {
+        const v = state.counts[item.code];
+        return v !== '' && v !== null && v !== undefined;
+      });
+      if (enteredItems.length === 0) {
+        showToast('أدخل كميات صنف واحد على الأقل قبل الحفظ');
+        return;
+      }
+
+      const localRec = {
+        id: state.docId + '-' + Date.now(),
+        doc_id: state.docId,
+        brand: state.brand,
+        branch: state.branch,
+        employee_name: state.employee || 'غير محدد',
+        reviewer_name: state.reviewer || '',
+        count_date: state.date,
+        count_time: state.time,
+        general_notes: state.generalNotes,
+        entered_count: enteredItems.length,
+        counts: { ...state.counts },
+        notes: { ...state.notes },
+        signature_data: state.sigDataUrl
+      };
+
+      // Always keep local backup
+      state.history.unshift(localRec);
+      if (state.history.length > 50) state.history = state.history.slice(0, 50);
+      safeSet(K_HISTORY, JSON.stringify(state.history));
+
+      if (hasSbConfig()) {
+        try {
+          const inserted = await sbFetch('inventory_counts', {
+            method: 'POST',
+            headers: { 'Prefer': 'return=representation' },
+            body: JSON.stringify({
+              doc_id: state.docId,
+              brand: state.brand,
+              branch: state.branch,
+              employee_name: state.employee || 'غير محدد',
+              reviewer_name: state.reviewer || null,
+              count_date: state.date,
+              count_time: state.time,
+              general_notes: state.generalNotes || null,
+              entered_count: enteredItems.length,
+              signature_data: state.sigDataUrl || null
+            })
+          });
+          if (inserted && inserted[0] && inserted[0].id) {
+            const countId = inserted[0].id;
+            const rowsPayload = enteredItems.map(item => ({
+              count_id: countId,
+              item_code: item.code,
+              item_name: item.name,
+              unit: item.unit,
+              actual_qty: parseFloat(state.counts[item.code]) || 0,
+              note: state.notes[item.code] || null
+            }));
+            await sbFetch('inventory_count_items', {
+              method: 'POST',
+              body: JSON.stringify(rowsPayload)
+            });
+          }
+          showToast('تم اعتماد وحفظ التقرير أونلاين في Supabase ✓');
+          return;
+        } catch (e) {
+          showToast('تم الحفظ محلياً (تعذر الرفع إلى Supabase)');
+          return;
+        }
+      }
+      showToast('تم حفظ التقرير محلياً على الجهاز ✓');
+    }
+
+    // =========================================================================
+    // ADMIN PANEL
+    // =========================================================================
+    function updateNewUserBranchOptions() {
+      const sel = document.getElementById('new-user-brand').value;
+      const brSel = document.getElementById('new-user-branch');
+      if (sel === 'admin') {
+        brSel.innerHTML = `<option value="all">كل الفروع</option>`;
+      } else {
+        brSel.innerHTML = BRANDS[sel].branches.map(b => `<option value="${escapeHtml(b)}">${escapeHtml(b)}</option>`).join('');
+      }
+    }
+
+    async function renderAdminPanel() {
+      document.getElementById('cfg-sb-url').value = state.sbUrl || '';
+      document.getElementById('cfg-sb-key').value = state.sbKey || '';
+      updateCloudIndicators();
+      updateNewUserBranchOptions();
+
+      if (hasSbConfig()) {
+        try {
+          const users = await sbFetch('inventory_users?order=created_at.asc');
+          if (Array.isArray(users) && users.length > 0) state.users = users;
+          const reports = await sbFetch('inventory_counts?order=created_at.desc&limit=50');
+          if (Array.isArray(reports)) state.remoteReports = reports;
+          state.sbConnected = true;
+          updateCloudIndicators();
+        } catch (e) {
+          showToast('تعذر تحميل بيانات Supabase، يتم عرض البيانات المحلية');
+        }
+      }
+      renderUsersList();
+      renderAdminReportsList();
+    }
+
+    function renderUsersList() {
+      const wrap = document.getElementById('users-list');
+      wrap.innerHTML = state.users.map((u, idx) => {
+        const isAdm = u.role === 'admin';
+        const scope = isAdm ? 'كل البراندات والفروع' : `${(BRANDS[u.brand] && BRANDS[u.brand].name) || u.brand} — ${u.branch}`;
+        return `<div class="rounded-xl border brand-border p-3 flex flex-wrap items-center justify-between gap-2 ${u.is_active === false ? 'bg-stone-100 opacity-70' : 'bg-white'}">
+          <div>
+            <div class="font-bold text-xs sm:text-sm">${escapeHtml(u.full_name)} <span class="font-mono text-[11px] bg-stone-100 px-1.5 py-0.5 rounded text-stone-700">PIN: ${escapeHtml(u.pin_code)}</span></div>
+            <div class="text-[11px] text-stone-500 mt-0.5">${isAdm ? 'مدير عام' : 'موظف فرع'} • ${escapeHtml(scope)}</div>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button type="button" data-toggle-user="${idx}" class="px-2.5 py-1 rounded-lg text-[11px] font-bold ${u.is_active === false ? 'bg-emerald-50 text-emerald-700' : 'bg-amber-50 text-amber-800'}">${u.is_active === false ? 'تفعيل' : 'إيقاف'}</button>
+            ${u.pin_code !== state.currentUser.pin_code ? `<button type="button" data-del-user="${idx}" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-red-50 text-red-700">حذف</button>` : ''}
+          </div>
+        </div>`;
+      }).join('');
+
+      wrap.querySelectorAll('[data-toggle-user]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const u = state.users[Number(btn.dataset.toggleUser)];
+          u.is_active = u.is_active === false;
+          safeSet(K_USERS, JSON.stringify(state.users));
+          if (hasSbConfig() && u.id && !String(u.id).startsWith('u-')) {
+            try { await sbFetch(`inventory_users?id=eq.${u.id}`, { method: 'PATCH', body: JSON.stringify({ is_active: u.is_active }) }); } catch (e) {}
+          }
+          renderUsersList();
+          showToast(u.is_active ? 'تم تفعيل الحساب' : 'تم إيقاف الحساب');
+        });
+      });
+
+      wrap.querySelectorAll('[data-del-user]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const idx = Number(btn.dataset.delUser);
+          const u = state.users[idx];
+          if (hasSbConfig() && u.id && !String(u.id).startsWith('u-')) {
+            try { await sbFetch(`inventory_users?id=eq.${u.id}`, { method: 'DELETE' }); } catch (e) {}
+          }
+          state.users.splice(idx, 1);
+          safeSet(K_USERS, JSON.stringify(state.users));
+          renderUsersList();
+          showToast('تم حذف الموظف');
+        });
+      });
+    }
+
+    function renderAdminReportsList() {
+      const wrap = document.getElementById('admin-reports-list');
+      const list = (hasSbConfig() && state.remoteReports.length > 0) ? state.remoteReports : state.history;
+      if (!list || list.length === 0) {
+        wrap.innerHTML = `<div class="py-6 text-center text-xs text-stone-500">لا توجد تقارير محفوظة بعد.</div>`;
+        return;
+      }
+      wrap.innerHTML = list.map((r, idx) => {
+        const bName = (BRANDS[r.brand] && BRANDS[r.brand].name) || r.brand;
+        return `<div class="rounded-xl border brand-border p-3 bg-stone-50 flex items-center justify-between gap-2">
+          <div class="min-w-0">
+            <div class="font-bold text-xs sm:text-sm truncate">${escapeHtml(bName)} • ${escapeHtml(r.branch)}</div>
+            <div class="text-[11px] text-stone-500 mt-0.5">${escapeHtml(r.count_date)} (${escapeHtml(r.count_time || '')}) • ${escapeHtml(r.employee_name)} • ${r.entered_count || 0} صنف</div>
+          </div>
+          <button type="button" data-open-report="${idx}" class="px-3 py-1.5 rounded-lg text-[11px] font-bold brand-bg text-white shrink-0">فتح PDF</button>
+        </div>`;
+      }).join('');
+
+      wrap.querySelectorAll('[data-open-report]').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const r = list[Number(btn.dataset.openReport)];
+          state.brand = BRANDS[r.brand] ? r.brand : 'tahweega';
+          state.branch = r.branch;
+          state.employee = r.employee_name || '';
+          state.reviewer = r.reviewer_name || '';
+          state.date = r.count_date || nowDate();
+          state.time = r.count_time || nowTime();
+          state.generalNotes = r.general_notes || '';
+          state.docId = r.doc_id || makeDocId();
+          state.sigDataUrl = r.signature_data || '';
+          state.counts = {};
+          state.notes = {};
+
+          if (r.counts) {
+            state.counts = { ...r.counts };
+            state.notes = { ...(r.notes || {}) };
+          } else if (hasSbConfig() && r.id) {
+            try {
+              const items = await sbFetch(`inventory_count_items?count_id=eq.${r.id}&select=*`);
+              (items || []).forEach(it => {
+                state.counts[it.item_code] = String(it.actual_qty);
+                if (it.note) state.notes[it.item_code] = it.note;
+              });
+            } catch (e) {
+              showToast('تعذر تحميل تفاصيل الأصناف');
+            }
+          }
+          applyTheme();
+          syncSetupInputs();
+          updateCounters();
+          switchTab('report');
+        });
+      });
+    }
+
+    // =========================================================================
+    // SIGNATURE PAD
+    // =========================================================================
+    const sigCanvas = document.getElementById('signature-canvas');
+    const sigCtx = sigCanvas.getContext('2d');
+    let isDrawing = false;
+
+    function resizeSigCanvas() {
+      const rect = sigCanvas.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
+      const prev = state.sigDataUrl;
+      sigCanvas.width = rect.width;
+      sigCanvas.height = rect.height;
+      sigCtx.lineWidth = 2.4;
+      sigCtx.lineCap = 'round';
+      sigCtx.lineJoin = 'round';
+      sigCtx.strokeStyle = '#1b1b1b';
+      if (prev) {
+        const img = new Image();
+        img.onload = () => sigCtx.drawImage(img, 0, 0, sigCanvas.width, sigCanvas.height);
+        img.src = prev;
+      }
+    }
+
+    function getCanvasPos(e) {
+      const rect = sigCanvas.getBoundingClientRect();
+      const cx = e.touches ? e.touches[0].clientX : e.clientX;
+      const cy = e.touches ? e.touches[0].clientY : e.clientY;
+      return { x: cx - rect.left, y: cy - rect.top };
+    }
+
+    sigCanvas.addEventListener('mousedown', e => { isDrawing = true; const p = getCanvasPos(e); sigCtx.beginPath(); sigCtx.moveTo(p.x, p.y); });
+    sigCanvas.addEventListener('mousemove', e => { if (!isDrawing) return; const p = getCanvasPos(e); sigCtx.lineTo(p.x, p.y); sigCtx.stroke(); });
+    window.addEventListener('mouseup', () => { if (!isDrawing) return; isDrawing = false; state.sigDataUrl = sigCanvas.toDataURL('image/png'); saveDraft(); renderReport(); });
+    sigCanvas.addEventListener('touchstart', e => { isDrawing = true; const p = getCanvasPos(e); sigCtx.beginPath(); sigCtx.moveTo(p.x, p.y); e.preventDefault(); }, { passive: false });
+    sigCanvas.addEventListener('touchmove', e => { if (!isDrawing) return; const p = getCanvasPos(e); sigCtx.lineTo(p.x, p.y); sigCtx.stroke(); e.preventDefault(); }, { passive: false });
+    sigCanvas.addEventListener('touchend', () => { if (!isDrawing) return; isDrawing = false; state.sigDataUrl = sigCanvas.toDataURL('image/png'); saveDraft(); renderReport(); });
+
+    // =========================================================================
+    // CSV & WHATSAPP
+    // =========================================================================
+    function exportCsv() {
+      const rows = CATALOG.filter(item => {
+        if (state.reportMode === 'all') return true;
+        const v = state.counts[item.code];
+        return v !== '' && v !== null && v !== undefined;
+      });
+      if (rows.length === 0) { showToast('لا توجد أصناف لتصديرها'); return; }
+      const header = ['البراند', 'الفرع/المخزن', 'التاريخ', 'الوقت', 'القائم بالجرد', 'الكود', 'اسم الصنف', 'الوحدة', 'الكمية الفعلية', 'ملاحظات'];
+      const esc = s => '"' + String(s || '').replace(/"/g, '""') + '"';
+      const lines = [header.map(esc).join(',')];
+      rows.forEach(item => {
+        lines.push([BRANDS[state.brand].name, state.branch, state.date, state.time, state.employee, item.code, item.name, UNIT_LABELS[item.unit] || item.unit, state.counts[item.code] || '', state.notes[item.code] || ''].map(esc).join(','));
+      });
+      const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `جرد_${BRANDS[state.brand].name}_${state.branch}_${state.date}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('تم تحميل ملف Excel (CSV)');
+    }
+
+    function shareWhatsApp() {
+      const enteredItems = CATALOG.filter(item => state.counts[item.code] !== undefined && state.counts[item.code] !== '');
+      if (enteredItems.length === 0) { showToast('أدخل كميات أولاً'); return; }
+      let msg = `تقرير جرد - ${BRANDS[state.brand].name}\nالفرع/المخزن: ${state.branch}\nالقائم بالجرد: ${state.employee || 'غير محدد'}\nالتاريخ: ${state.date} (${state.time})\nعدد الأصناف: ${enteredItems.length}\n------------------\n`;
+      enteredItems.slice(0, 60).forEach(item => {
+        const u = UNIT_LABELS[item.unit] || item.unit;
+        const n = state.notes[item.code] ? ` (${state.notes[item.code]})` : '';
+        msg += `• [${item.code}] ${item.name}: ${formatQty(state.counts[item.code])} ${u}${n}\n`;
+      });
+      if (enteredItems.length > 60) msg += `... وعدد ${enteredItems.length - 60} صنف إضافي (التفاصيل في الـ PDF)`;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(msg).then(() => showToast('تم نسخ ملخص الواتساب')).catch(() => legacyCopy(msg));
+      } else legacyCopy(msg);
+    }
+
+    function legacyCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); showToast('تم نسخ ملخص الواتساب'); } catch (e) { showToast('تعذر النسخ'); }
+      document.body.removeChild(ta);
+    }
+
+    // =========================================================================
+    // EVENTS
+    // =========================================================================
+    document.getElementById('login-form').addEventListener('submit', e => {
+      e.preventDefault();
+      attemptLogin(document.getElementById('pin-input').value);
+    });
+
+    document.getElementById('btn-toggle-demo-pins').addEventListener('click', () => {
+      document.getElementById('demo-pins-box').classList.toggle('hidden');
+    });
+
+    document.getElementById('btn-logout').addEventListener('click', () => {
+      state.currentUser = null;
+      document.getElementById('app-shell').classList.add('hidden');
+      document.getElementById('login-screen').classList.remove('hidden');
+      document.getElementById('login-error').classList.add('hidden');
+    });
+
+    document.querySelectorAll('.tab-btn').forEach(btn => btn.addEventListener('click', () => switchTab(btn.dataset.tab)));
+
+    document.getElementById('input-employee').addEventListener('input', e => { state.employee = e.target.value; saveDraft(); });
+    document.getElementById('input-reviewer').addEventListener('input', e => { state.reviewer = e.target.value; saveDraft(); });
+    document.getElementById('input-date').addEventListener('change', e => { state.date = e.target.value; saveDraft(); });
+    document.getElementById('input-time').addEventListener('change', e => { state.time = e.target.value; saveDraft(); });
+    document.getElementById('input-general-notes').addEventListener('input', e => { state.generalNotes = e.target.value; saveDraft(); });
+
+    document.getElementById('btn-start-counting').addEventListener('click', () => switchTab('count'));
+    document.getElementById('btn-go-report').addEventListener('click', () => switchTab('report'));
+
+    const searchInput = document.getElementById('search-input');
+    const clearSearchBtn = document.getElementById('btn-clear-search');
+    searchInput.addEventListener('input', e => {
+      state.search = e.target.value;
+      clearSearchBtn.classList.toggle('hidden', !state.search);
+      renderItems();
+    });
+    clearSearchBtn.addEventListener('click', () => {
+      state.search = ''; searchInput.value = ''; clearSearchBtn.classList.add('hidden'); renderItems();
+    });
+    document.getElementById('group-select').addEventListener('change', e => { state.groupFilter = e.target.value; renderItems(); });
+
+    document.querySelectorAll('.status-chip').forEach(chip => {
+      chip.addEventListener('click', () => {
+        state.statusFilter = chip.dataset.statusFilter;
+        document.querySelectorAll('.status-chip').forEach(c => {
+          const active = c.dataset.statusFilter === state.statusFilter;
+          c.className = active
+            ? 'status-chip shrink-0 px-3 py-1.5 rounded-full text-xs font-bold border transition brand-bg text-white border-transparent'
+            : 'status-chip shrink-0 px-3 py-1.5 rounded-full text-xs font-bold border transition bg-white brand-border text-stone-700';
+        });
+        renderItems();
+      });
+    });
+
+    document.getElementById('btn-reset-filters').addEventListener('click', () => {
+      state.search = ''; state.groupFilter = 'all'; state.statusFilter = 'all';
+      searchInput.value = ''; clearSearchBtn.classList.add('hidden'); document.getElementById('group-select').value = 'all';
+      renderItems();
+    });
+
+    const itemsContainer = document.getElementById('items-container');
+    itemsContainer.addEventListener('input', e => {
+      if (e.target.dataset.qtyInput) {
+        const code = e.target.dataset.qtyInput;
+        const val = e.target.value.trim();
+        if (val === '') delete state.counts[code]; else state.counts[code] = val;
+        const card = e.target.closest('.item-card');
+        if (card) {
+          const hasVal = val !== '';
+          card.classList.toggle('bg-amber-50/40', hasVal); card.classList.toggle('border-amber-300', hasVal);
+          card.classList.toggle('bg-white', !hasVal); card.classList.toggle('brand-border', !hasVal);
+        }
+        updateCounters(); saveDraft();
+      } else if (e.target.dataset.noteInput) {
+        const code = e.target.dataset.noteInput;
+        if (e.target.value.trim() === '') delete state.notes[code]; else state.notes[code] = e.target.value;
+        saveDraft();
+      }
+    });
+
+    itemsContainer.addEventListener('click', e => {
+      const btn = e.target.closest('button[data-act]');
+      if (!btn) return;
+      const card = btn.closest('.item-card');
+      const code = card.dataset.code;
+      const input = card.querySelector(`[data-qty-input="${code}"]`);
+      const step = parseFloat(btn.dataset.step) || 1;
+      const curr = parseFloat(state.counts[code]);
+      const base = Number.isNaN(curr) ? 0 : curr;
+      const next = Math.round((btn.dataset.act === 'inc' ? base + step : Math.max(0, base - step)) * 100) / 100;
+      state.counts[code] = String(next);
+      input.value = String(next);
+      card.classList.add('bg-amber-50/40', 'border-amber-300'); card.classList.remove('bg-white', 'brand-border');
+      updateCounters(); saveDraft();
+    });
+
+    document.getElementById('btn-clear-counts').addEventListener('click', () => {
+      openConfirm('تصفير الكميات', 'هل أنت متأكد من مسح كل الكميات المدخلة في الجرد الحالي؟', () => {
+        state.counts = {}; state.notes = {}; saveDraft(); updateCounters(); renderItems(); showToast('تم تصفير الكميات');
+      });
+    });
+
+    document.getElementById('btn-reset-all').addEventListener('click', () => {
+      openConfirm('بدء جرد جديد', 'سيتم مسح المسودة الحالية وتوليد رقم تقرير جديد. هل تريد المتابعة؟', () => {
+        state.counts = {}; state.notes = {}; state.generalNotes = ''; state.sigDataUrl = '';
+        state.date = nowDate(); state.time = nowTime(); state.docId = makeDocId();
+        document.getElementById('draft-banner').classList.add('hidden');
+        syncSetupInputs(); saveDraft(); updateCounters();
+        sigCtx.clearRect(0, 0, sigCanvas.width, sigCanvas.height);
+        showToast('جاهز لجرد جديد');
+      });
+    });
+
+    document.getElementById('confirm-cancel').addEventListener('click', closeConfirm);
+    document.getElementById('confirm-ok').addEventListener('click', () => { const cb = confirmCallback; closeConfirm(); if (cb) cb(); });
+
+    document.querySelectorAll('.report-mode-btn').forEach(btn => {
+      btn.addEventListener('click', () => { state.reportMode = btn.dataset.reportMode; renderReport(); });
+    });
+    document.getElementById('toggle-show-sig-img').addEventListener('change', e => { state.showSigImg = e.target.checked; renderReport(); });
+    document.getElementById('btn-clear-sig').addEventListener('click', () => {
+      sigCtx.clearRect(0, 0, sigCanvas.width, sigCanvas.height); state.sigDataUrl = ''; saveDraft(); renderReport(); showToast('تم مسح التوقيع');
+    });
+    document.getElementById('btn-save-report').addEventListener('click', saveReport);
+    document.getElementById('btn-print-report').addEventListener('click', () => { renderReport(); window.print(); });
+    document.getElementById('btn-export-csv').addEventListener('click', exportCsv);
+    document.getElementById('btn-share-whatsapp').addEventListener('click', shareWhatsApp);
+
+    // Admin Events
+    document.getElementById('new-user-brand').addEventListener('change', updateNewUserBranchOptions);
+
+    document.getElementById('add-user-form').addEventListener('submit', async e => {
+      e.preventDefault();
+      const name = document.getElementById('new-user-name').value.trim();
+      const pin = document.getElementById('new-user-pin').value.trim();
+      const sel = document.getElementById('new-user-brand').value;
+      const branch = document.getElementById('new-user-branch').value;
+      if (state.users.some(u => u.pin_code === pin)) {
+        showToast('الرقم السري (PIN) مستخدم بالفعل لشخص آخر');
+        return;
+      }
+      const newUser = {
+        full_name: name,
+        pin_code: pin,
+        role: sel === 'admin' ? 'admin' : 'staff',
+        brand: sel === 'admin' ? 'all' : sel,
+        branch: sel === 'admin' ? 'all' : branch,
+        is_active: true
+      };
+      if (hasSbConfig()) {
+        try {
+          const inserted = await sbFetch('inventory_users', {
+            method: 'POST', headers: { 'Prefer': 'return=representation' }, body: JSON.stringify(newUser)
+          });
+          if (inserted && inserted[0]) newUser.id = inserted[0].id;
+        } catch (err) {
+          showToast('تمت الإضافة محلياً (تعذر الحفظ في Supabase)');
+        }
+      } else {
+        newUser.id = 'u-' + Date.now();
+      }
+      state.users.push(newUser);
+      safeSet(K_USERS, JSON.stringify(state.users));
+      document.getElementById('new-user-name').value = '';
+      document.getElementById('new-user-pin').value = '';
+      renderUsersList();
+      showToast('تمت إضافة الموظف بنجاح ✓');
+    });
+
+    document.getElementById('btn-save-sb').addEventListener('click', async () => {
+      const url = document.getElementById('cfg-sb-url').value.trim().replace(/\/+$/, '');
+      const key = document.getElementById('cfg-sb-key').value.trim();
+      if (!url.startsWith('https://') || !key) {
+        showToast('تأكد من إدخال URL صحيح يبدأ بـ https:// والـ anon key');
+        return;
+      }
+      state.sbUrl = url; state.sbKey = key;
+      try {
+        await sbFetch('inventory_users?select=id&limit=1');
+        state.sbConnected = true;
+        safeSet(K_SB, JSON.stringify({ url, key }));
+        updateCloudIndicators();
+        renderAdminPanel();
+        showToast('تم الربط بـ Supabase بنجاح ✓');
+      } catch (err) {
+        state.sbConnected = false;
+        updateCloudIndicators();
+        showToast('فشل الاتصال — تأكد من تشغيل كود الـ SQL وصحة المفاتيح');
+      }
+    });
+
+    document.getElementById('btn-disconnect-sb').addEventListener('click', () => {
+      state.sbUrl = ''; state.sbKey = ''; state.sbConnected = false;
+      safeDel(K_SB);
+      document.getElementById('cfg-sb-url').value = '';
+      document.getElementById('cfg-sb-key').value = '';
+      updateCloudIndicators();
+      showToast('تم فصل الربط السحابي');
+    });
+
+    document.getElementById('btn-refresh-reports').addEventListener('click', renderAdminPanel);
+
+    // INIT
+    window.addEventListener('load', () => {
+      loadLocalData();
+      populateGroupSelect();
+      updateCloudIndicators();
+      updateNewUserBranchOptions();
+    });
+    window.addEventListener('resize', resizeSigCanvas);
+  </script>
+</body>
+</html>
