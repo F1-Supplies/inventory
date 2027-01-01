@@ -1456,7 +1456,7 @@
         wrap.querySelectorAll('[data-rec-open-cnt]').forEach(btn => btn.addEventListener('click', () => openSavedCount(list[Number(btn.dataset.recOpenCnt)])));
         wrap.querySelectorAll('[data-rec-del-cnt]').forEach(btn => btn.addEventListener('click', () => {
           const r = list[Number(btn.dataset.recDelCnt)];
-          openConfirm(`هل أنت متأكد من حذف تقرير الجرد #${r.doc_id} نهائياً؟`, async () => {
+          openConfirm('حذف تقرير جرد', `هل أنت متأكد من حذف تقرير الجرد #${r.doc_id} نهائياً؟`, async () => {
             try {
               if (r.id && !String(r.id).startsWith('INV-')) {
                 await sbFetch(`inventory_count_items?count_id=eq.${r.id}`, { method: 'DELETE' });
@@ -1524,8 +1524,7 @@
         const o = list[Number(btn.dataset.ordIdx)];
         const newSt = btn.dataset.ordNext;
         const lbl = ORDER_STATUS[newSt].label;
-        openConfirm(`هل أنت متأكد من تحويل الطلبية #${o.doc_id} إلى "${lbl}"؟
-لا يمكن التراجع عن هذه الخطوة بعد التأكيد.`, async () => {
+        openConfirm('تأكيد تحديث الحالة', `هل أنت متأكد من تحويل الطلبية #${o.doc_id} إلى "${lbl}"؟ لا يمكن التراجع عن هذه الخطوة بعد التأكيد.`, async () => {
           o.status = newSt;
           safeSet(K_ORD, JSON.stringify(state.orders));
           if (o.id && !String(o.id).startsWith('ORD-') && !String(o.id).startsWith('DSP-')) {
@@ -1540,7 +1539,7 @@
       wrap.querySelectorAll('[data-ord-del]').forEach(btn => btn.addEventListener('click', () => {
         const o = list[Number(btn.dataset.ordDel)];
         const label = String(o.doc_id || '').startsWith('DSP-') ? 'فاتورة الصرف' : 'الطلبية';
-        openConfirm(`هل أنت متأكد من حذف ${label} #${o.doc_id} نهائياً؟`, async () => {
+        openConfirm('حذف مستند', `هل أنت متأكد من حذف ${label} #${o.doc_id} نهائياً؟`, async () => {
           try {
             if (o.id && !String(o.id).startsWith('ORD-') && !String(o.id).startsWith('DSP-')) {
               await sbFetch(`inventory_order_items?order_id=eq.${o.id}`, { method: 'DELETE' });
@@ -2123,10 +2122,10 @@
       }
     }
 
-    document.getElementById('btn-wipe-invoices').addEventListener('click', () => openConfirm('هل أنت متأكد من مسح كل فواتير الصرف نهائياً؟', () => wipeByScope('invoices')));
-    document.getElementById('btn-wipe-orders').addEventListener('click', () => openConfirm('هل أنت متأكد من مسح كل الطلبيات نهائياً؟', () => wipeByScope('orders')));
-    document.getElementById('btn-wipe-counts').addEventListener('click', () => openConfirm('هل أنت متأكد من مسح كل تقارير الجرد نهائياً؟', () => wipeByScope('counts')));
-    document.getElementById('btn-wipe-all').addEventListener('click', () => openConfirm('تحذير: سيتم مسح كل الفواتير والطلبيات وتقارير الجرد نهائياً (مع بقاء الموظفين ودليل الأصناف). متأكد؟', () => wipeByScope('all')));
+    document.getElementById('btn-wipe-invoices').addEventListener('click', () => openConfirm('مسح فواتير الصرف', 'هل أنت متأكد من مسح كل فواتير الصرف نهائياً؟', () => wipeByScope('invoices')));
+    document.getElementById('btn-wipe-orders').addEventListener('click', () => openConfirm('مسح الطلبيات', 'هل أنت متأكد من مسح كل الطلبيات نهائياً؟', () => wipeByScope('orders')));
+    document.getElementById('btn-wipe-counts').addEventListener('click', () => openConfirm('مسح تقارير الجرد', 'هل أنت متأكد من مسح كل تقارير الجرد نهائياً؟', () => wipeByScope('counts')));
+    document.getElementById('btn-wipe-all').addEventListener('click', () => openConfirm('تصفير جميع البيانات', 'سيتم مسح كل الفواتير والطلبيات وتقارير الجرد نهائياً (مع بقاء الموظفين ودليل الأصناف). هل أنت متأكد؟', () => wipeByScope('all')));
 
     document.getElementById('btn-refresh-reports').addEventListener('click', renderAdmin);
     document.getElementById('dispatch-dest-select').addEventListener('change', e => { state.dispatchDest = e.target.value; });
