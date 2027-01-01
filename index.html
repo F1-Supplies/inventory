@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>نظام الجرد وطلبيات الفروع | تحويجة • روح • F1 • المخزن الرئيسي</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.2/html2pdf.bundle.min.js"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap');
 
@@ -288,7 +289,7 @@
             <button id="btn-save-report" type="button" class="bg-amber-700 text-white py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold hover:bg-amber-800 transition">اعتماد وحفظ</button>
             <button id="btn-print-report" type="button" class="brand-bg text-white py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold hover:opacity-95 transition">طباعة / PDF</button>
             <button id="btn-export-csv" type="button" class="bg-emerald-700 text-white py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold hover:bg-emerald-800 transition">تصدير Excel</button>
-            <button id="btn-share-whatsapp" type="button" class="bg-green-600 text-white py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold hover:bg-green-700 transition">ملخص واتساب</button>
+            <button id="btn-share-whatsapp" type="button" class="bg-green-600 text-white py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold hover:bg-green-700 transition">إرسال PDF واتساب</button>
           </div>
         </div>
 
@@ -712,6 +713,8 @@
       await syncCatalogOverridesFromSupabase();
       document.getElementById('login-screen').classList.add('hidden');
       document.getElementById('app-shell').classList.remove('hidden');
+      safeHistory('replaceState', { view: 'app', tab: 'setup', adminSub: 'catalog' }, 'setup');
+      safeHistory('pushState', { view: 'app', tab: 'setup', adminSub: 'catalog' }, 'setup');
       document.getElementById('pin-input').value = '';
       switchTab('setup');
       showToast(`أهلاً يا ${user.full_name}`);
@@ -859,11 +862,33 @@
       document.getElementById('footer-counted').textContent = `${entered} من ${total}`;
     }
 
-    function switchTab(tab) {
+    function safeHistory(method, payload, hash) {
+      try {
+        if (window.history && typeof window.history[method] === 'function') {
+          window.history[method](payload, '', hash ? '#' + hash : window.location.pathname + window.location.search);
+        }
+      } catch (e) {}
+    }
+
+    function setAdminSub(t, opts = {}) {
+      state.adminSub = t;
+      ['catalog','users','reports'].forEach(k => document.getElementById('admin-sub-' + k).classList.toggle('hidden', k !== t));
+      document.querySelectorAll('.admin-sub-btn').forEach(x => x.className = x.dataset.adminSub === t ? 'admin-sub-btn flex-1 min-w-[96px] py-2 px-3 rounded-xl text-xs font-bold brand-bg text-white' : 'admin-sub-btn flex-1 min-w-[96px] py-2 px-3 rounded-xl text-xs font-bold text-stone-600');
+      if (!opts.fromPop && state.currentUser && state.tab === 'admin') {
+        safeHistory('pushState', { view: 'app', tab: 'admin', adminSub: t }, 'admin-' + t);
+      }
+    }
+
+    function switchTab(tab, opts = {}) {
       const u = state.currentUser;
       if (tab === 'admin' && (!u || u.role !== 'admin')) return;
       if (tab === 'orders' && (!u || (u.role !== 'admin' && u.role !== 'ops' && u.branch !== 'المخزن الرئيسي'))) return;
+      const prevTab = state.tab;
       state.tab = tab;
+      if (!opts.fromPop && state.currentUser) {
+        if (opts.replace) safeHistory('replaceState', { view: 'app', tab, adminSub: state.adminSub || 'catalog' }, tab);
+        else if (prevTab !== tab) safeHistory('pushState', { view: 'app', tab, adminSub: state.adminSub || 'catalog' }, tab);
+      }
       ['setup','count','report','orders','admin'].forEach(t => {
         document.getElementById(t + '-section').classList.toggle('hidden', tab !== t);
       });
@@ -1005,7 +1030,7 @@
     async function saveDocument() {
       const cat = getActiveCatalog();
       const entered = cat.filter(i => state.counts[i.code] !== undefined && state.counts[i.code] !== '');
-      if (!entered.length) { showToast('أدخل كميات أولاً'); return; }
+      if (!entered.length) { showToast('أدخل كميات أولاً'); return false; }
 
       const isOrder = state.mode === 'order';
       const isDispatch = state.mode === 'dispatch';
@@ -1076,6 +1101,7 @@
         } catch (e) { showToast('تم الحفظ محلياً (تعذر الرفع إلى Supabase)'); }
       }
       renderReport();
+      return docId;
     }
 
     // ORDERS TAB
@@ -1292,10 +1318,32 @@
 
     // EVENTS
     document.getElementById('login-form').addEventListener('submit', e => { e.preventDefault(); attemptLogin(document.getElementById('pin-input').value); });
+    window.addEventListener('popstate', e => {
+      if (!state.currentUser) return;
+      const cm = document.getElementById('confirm-modal');
+      if (cm && !cm.classList.contains('hidden')) {
+        closeConfirm();
+        safeHistory('pushState', { view: 'app', tab: state.tab, adminSub: state.adminSub || 'catalog' }, state.tab);
+        return;
+      }
+      const st = e.state;
+      if (st && st.view === 'app' && st.tab) {
+        switchTab(st.tab, { fromPop: true });
+        if (st.tab === 'admin' && st.adminSub) setAdminSub(st.adminSub, { fromPop: true });
+      } else if (state.tab !== 'setup') {
+        switchTab('setup', { fromPop: true });
+        safeHistory('pushState', { view: 'app', tab: 'setup', adminSub: 'catalog' }, 'setup');
+      } else {
+        safeHistory('pushState', { view: 'app', tab: 'setup', adminSub: 'catalog' }, 'setup');
+      }
+    });
+
     document.getElementById('btn-logout').addEventListener('click', () => {
       state.currentUser = null;
+      state.tab = 'setup';
       document.getElementById('app-shell').classList.add('hidden');
       document.getElementById('login-screen').classList.remove('hidden');
+      safeHistory('replaceState', { view: 'login' }, '');
     });
     document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
     document.querySelectorAll('.mode-pick-btn').forEach(b => b.addEventListener('click', () => {
@@ -1372,13 +1420,104 @@
       a.download = `${state.mode}_${state.brand}_${state.branch}_${state.date}.csv`;
       a.click();
     });
-    document.getElementById('btn-share-whatsapp').addEventListener('click', () => {
+    function buildWhatsAppMessage(docId) {
+      const rows = getActiveCatalog().filter(i => state.counts[i.code] !== undefined && state.counts[i.code] !== '');
+      const isDispatch = state.mode === 'dispatch';
+      const isOrder = state.mode === 'order';
+      const [destBrandName, destBranchName] = (state.dispatchDest || 'تحويجة|فرع القناطر').split('|');
+      const title = isDispatch ? 'فاتورة / إذن صرف من المخزن الرئيسي' : (isOrder ? 'طلبية فرع' : 'تقرير جرد فعلي');
+      const locationLine = isDispatch
+        ? `من: المخزن الرئيسي ← إلى: ${destBrandName} (${destBranchName})`
+        : `${BRANDS[state.brand].name} • ${state.branch}`;
+      let kg = 0, lt = 0, ea = 0;
+      const lines = [
+        `*${title}*`,
+        `رقم المستند: ${docId || state.docId || ''}`,
+        locationLine,
+        `الاسم: ${state.employee || 'غير محدد'}`,
+        `التاريخ: ${state.date}${state.time ? ' — ' + state.time : ''}`,
+        '------------------'
+      ];
+      rows.forEach(i => {
+        const q = parseFloat(state.counts[i.code]) || 0;
+        if (i.unit === 'kilogram') kg += q;
+        else if (i.unit === 'Liter') lt += q;
+        else ea += q;
+        const note = state.notes[i.code] ? ` (${state.notes[i.code]})` : '';
+        lines.push(`• [${i.code}] ${i.name}: *${fmtQty(q)} ${UNIT_LABELS[i.unit] || i.unit}*${note}`);
+      });
+      lines.push('------------------');
+      lines.push(`الإجمالي: ${rows.length} صنف | كجم: ${fmtQty(kg)} | لتر: ${fmtQty(lt)} | قطعة: ${fmtQty(ea)}`);
+      if (state.generalNotes) lines.push(`ملاحظات: ${state.generalNotes}`);
+      return lines.join('\n');
+    }
+
+    async function generateReportPdfFile(docId) {
+      renderReport();
+      const el = document.getElementById('report-paper');
+      const filename = `${(docId || state.docId || 'report').replace(/[^a-zA-Z0-9_-]/g, '')}_${state.date || 'doc'}.pdf`;
+      const opt = {
+        margin: [6, 6, 6, 6],
+        filename,
+        image: { type: 'jpeg', quality: 0.96 },
+        html2canvas: { scale: 2, useCORS: true, backgroundColor: '#ffffff', scrollY: 0 },
+        jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
+        pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
+      };
+      const blob = await window.html2pdf().set(opt).from(el).outputPdf('blob');
+      return new File([blob], filename, { type: 'application/pdf' });
+    }
+
+    function downloadPdfFile(file) {
+      const url = URL.createObjectURL(file);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = file.name;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+    }
+
+    document.getElementById('btn-share-whatsapp').addEventListener('click', async () => {
+      const btn = document.getElementById('btn-share-whatsapp');
       const rows = getActiveCatalog().filter(i => state.counts[i.code] !== undefined && state.counts[i.code] !== '');
       if (!rows.length) { showToast('أدخل كميات أولاً'); return; }
-      let msg = `${state.mode === 'order' ? 'طلبية فرع' : 'تقرير جرد'} - ${BRANDS[state.brand].name}\nالموقع: ${state.branch}\nالاسم: ${state.employee}\nالتاريخ: ${state.date}\n------------------\n`;
-      rows.slice(0, 60).forEach(i => msg += `• [${i.code}] ${i.name}: ${fmtQty(state.counts[i.code])} ${UNIT_LABELS[i.unit] || i.unit}\n`);
-      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(msg).then(() => showToast('تم نسخ ملخص الواتساب'));
-      else showToast('انسخ التقرير من الـ PDF');
+      const origText = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = 'جاري تجهيز PDF...';
+      try {
+        const savedId = await saveDocument();
+        if (!savedId) return;
+        if (typeof window.html2pdf !== 'function') {
+          showToast('تعذر تحميل محرك PDF — تم فتح نافذة الطباعة لحفظ الملف');
+          window.print();
+          return;
+        }
+        const pdfFile = await generateReportPdfFile(savedId);
+        if (navigator.canShare && navigator.canShare({ files: [pdfFile] })) {
+          try {
+            await navigator.share({
+              files: [pdfFile],
+              title: pdfFile.name
+            });
+            showToast('تم حفظ الفاتورة ومشاركة ملف PDF ✓');
+          } catch (err) {
+            if (err && err.name !== 'AbortError') {
+              downloadPdfFile(pdfFile);
+              showToast('تم تنزيل ملف PDF — أرفقه مباشرة في واتساب');
+            }
+          }
+        } else {
+          downloadPdfFile(pdfFile);
+          showToast('تم حفظ وتنزيل ملف PDF — أرفقه مباشرة في واتساب ✓');
+        }
+      } catch (e) {
+        showToast('تعذر إنشاء PDF تلقائياً — استخدم زر طباعة / PDF');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = origText;
+      }
     });
 
     // Orders filters
@@ -1390,11 +1529,7 @@
     }));
 
     // Admin subtabs & CRUD
-    document.querySelectorAll('.admin-sub-btn').forEach(b => b.addEventListener('click', () => {
-      const t = b.dataset.adminSub;
-      ['catalog','users','reports'].forEach(k => document.getElementById('admin-sub-' + k).classList.toggle('hidden', k !== t));
-      document.querySelectorAll('.admin-sub-btn').forEach(x => x.className = x.dataset.adminSub === t ? 'admin-sub-btn flex-1 min-w-[96px] py-2 px-3 rounded-xl text-xs font-bold brand-bg text-white' : 'admin-sub-btn flex-1 min-w-[96px] py-2 px-3 rounded-xl text-xs font-bold text-stone-600');
-    }));
+    document.querySelectorAll('.admin-sub-btn').forEach(b => b.addEventListener('click', () => setAdminSub(b.dataset.adminSub)));
     document.getElementById('cat-mgr-select').addEventListener('change', e => { state.catMgrKey = e.target.value; renderCatalogManager(); });
     document.getElementById('cat-mgr-search').addEventListener('input', renderCatalogManager);
     document.getElementById('add-item-form').addEventListener('submit', async e => {
